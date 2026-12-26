@@ -96,7 +96,7 @@ function reqCard(r){
  }
  if(mine&&r.status==='Proposed')act=btn('reply','yes',r.id,1)+btn('reply','decl',r.id,0);
  if(me.is_manager&&!mine&&r.status==='Approved'&&['loan','annual'].includes(r.type))act+=btn('cancelRequest','cancelRequest',r.id);
- if(me.is_manager&&!mine&&r.type==='loan'&&r.status==='Approved')act+=btn('revoke','revokeLoan',r.id);
+ if(me.is_manager&&!mine&&['loan','annual'].includes(r.type)&&r.status==='Approved')act+=btn('cancelApproved','cancelRequest',r.id);
  const statusClass=String(r.status||'').toLowerCase(),typeIcons={annual:'🌴',sick:'🩺',unpaid:'📅',late:'⏰',swap:'🔄',loan:'💰'};
  const dateLine=r.to_date?'<bdi>'+r.start_date+'</bdi> → <bdi>'+r.to_date+'</bdi>':'<bdi>'+r.start_date+'</bdi>';
  const amountLine=r.type==='loan'?`💵 ${L('requestedAmount')}: ${Number(r.amount||0).toLocaleString()} EGP${r.status==='Approved'&&r.new_amount!=null?` · ${L('approvedAmount')}: ${Number(r.new_amount).toLocaleString()} EGP`:''}`:(r.type==='swap'?'':(ar?'الكمية':'Amount')+': '+r.amount);
@@ -358,7 +358,7 @@ document.addEventListener('click',e=>{
   if(a==='decide'){const form=b.closest('form[data-f=decision]'),comment=form?.elements.comment?.value||'',amount=form?.elements.approved_amount?.value;await q(sb.rpc('decide_request',{p_id:+id,p_status:x,p_new_date:null,p_new_amount:amount?Number(amount):null,p_comment:comment}));}
   if(a==='seen')await q(sb.rpc('mark_request_seen',{p_id:+id}));
   if(a==='cancelRequest')await q(sb.rpc('cancel_approved_request',{p_id:+id,p_comment:''}));
-  if(a==='revoke')await q(sb.rpc('revoke_loan_request',{p_id:+id,p_comment:prompt(lang==='ar'?'سبب إلغاء الموافقة (اختياري)':'Reason for revoking approval (optional)')||null}));
+  if(a==='cancelApproved'){if(!confirm(L('cancelConfirm')))return;const comment=prompt(lang==='ar'?'سبب الإلغاء (اختياري)':'Cancellation reason (optional)')||null;await q(sb.rpc('cancel_approved_request',{p_id:+id,p_comment:comment}));}
   if(a==='reply')await q(sb.rpc('reply_request',{p_id:+id,p_accept:x==='1'}));
   if(a==='ack')await q(sb.rpc('ack_off_notice'));
   if(a==='del')await q(sb.from('adjustments').delete().eq('id',id));
