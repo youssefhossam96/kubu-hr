@@ -1,8 +1,8 @@
 const sb=supabase.createClient('https://nulhgnhqfkxiksyjiciz.supabase.co','sb_publishable_3B4hjPvAlFf9elO2ArhZwg_h2LY1MEn');
 const T={dashboard:['Payroll dashboard','لوحة الرواتب'],user:['Username','اسم المستخدم'],pass:['Password','كلمة المرور'],in:['Sign in','تسجيل الدخول'],out:['Sign out','خروج'],bad:['Wrong username or password.','اسم المستخدم أو كلمة المرور غير صحيحة.'],
 annual:['Annual leave','إجازة سنوية'],sick:['Sick leave','إجازة مرضية'],unpaid:['Unpaid leave','إجازة بدون أجر'],late:['Late permission','إذن تأخير'],swap:['Swap day off','تبديل يوم الإجازة'],loan:['Loan','سلفة'],
-Pending:['Waiting','في الانتظار'],Approved:['Approved','تمت الموافقة'],Rejected:['Rejected','مرفوض'],Proposed:['Other date proposed','تم اقتراح موعد آخر'],
-ok:['Approve','موافقة'],no:['Reject','رفض'],prop:['Propose date','اقتراح موعد'],yes:['Accept','قبول'],decl:['Decline','رفض'],
+Pending:['Waiting for manager','في انتظار رد المدير'],Approved:['Approved','تمت الموافقة'],Rejected:['Rejected','مرفوض'],Proposed:['Manager suggested a change','المدير اقترح تعديلاً'],
+ok:['Approve','موافقة'],no:['Reject','رفض'],prop:['Propose date','اقتراح موعد'],yes:['Accept','قبول'],decl:['Decline','رفض'],managerNote:['Manager comment (optional)','تعليق المدير (اختياري)'],approvedLoan:['Approved loan amount (EGP)','قيمة السلفة الموافق عليها (جنيه)'],decisionNotice:['A manager has updated your request','قام المدير بتحديث طلبك'],decisionHelp:['Read the decision and any note below.','راجع القرار وأي ملاحظة بالأسفل.'],markRead:['Got it','تم الاطلاع'],managerMessage:['Manager note','ملاحظة المدير'],requestedAmount:['Requested amount','المبلغ المطلوب'],approvedAmount:['Approved amount','المبلغ الموافق عليه'],
 date:['Date','التاريخ'],to:['New day off','يوم الإجازة الجديد'],days:['Days','عدد الأيام'],hours:['Number of hours','عدد الساعات'],amount:['Amount (EGP)','المبلغ (جنيه)'],report:['Medical report photo','صورة التقرير الطبي'],view:['View report','عرض التقرير'],send:['Send','إرسال'],done:['Done','تم'],none:['Nothing yet.','لا يوجد بعد.'],
 home:['Requests','الطلبات'],pay:['Payslips','المرتبات'],staff:['Staff','الموظفين'],reports:['Reports','التقارير'],account:['Account','الحساب'],
 off:['Weekly day off','يوم الإجازة الأسبوعية'],left:['Annual leave left','رصيد الإجازة السنوية'],sickLeft:['Paid sick days left','الإجازة المرضية المدفوعة المتبقية'],lateLeft:['Late hours left','ساعات التأخير المتبقية'],newOff:['Your weekly day off was changed','تم تغيير يوم إجازتك الأسبوعية'],
@@ -89,19 +89,25 @@ async function load(){
  render();
 }
 function reqCard(r){
- const mine=r.user_id===me.id;let act='';
- if(me.is_manager&&!mine&&r.status==='Pending'){act=btn('decide','ok',r.id,'Approved')+btn('decide','no',r.id,'Rejected');
-  if(!['loan','swap'].includes(r.type))act+=`<form data-f="propose" data-id="${r.id}">${inp('date','date','date','','required')}${r.type==='late'?'':inp('n','days','number',r.amount,'min="1" required')}<button>${L('prop')}</button></form>`}
+ const mine=r.user_id===me.id;let act='';const ar=lang==='ar';
+ if(me.is_manager&&!mine&&r.status==='Pending'){
+  act=`<form class="request-decision" data-f="decision" data-id="${r.id}"><label>${L('managerNote')}<textarea name="comment" maxlength="1000" rows="2" placeholder="${ar?'اكتب سبب الرفض أو أي توضيح للموظف...':'Explain the decision or leave a helpful note…'}"></textarea></label>${r.type==='loan'?`<label>${L('approvedLoan')}<input name="approved_amount" type="number" min="1" max="${Number(r.amount)}" step="1" value="${Number(r.amount)}" required></label>`:''}<div class="decision-actions">${btn('decide','ok',r.id,'Approved')}${btn('decide','no',r.id,'Rejected')}</div></form>`;
+  if(!['loan','swap'].includes(r.type))act+=`<form class="request-proposal" data-f="propose" data-id="${r.id}">${inp('date','date','date','','required')}${r.type==='late'?'':inp('n','days','number',r.amount,'min="1" required')}<label>${L('managerNote')}<textarea name="comment" maxlength="1000" rows="2"></textarea></label><button>${L('prop')}</button></form>`;
+ }
  if(mine&&r.status==='Proposed')act=btn('reply','yes',r.id,1)+btn('reply','decl',r.id,0);
- const statusClass=String(r.status||'').toLowerCase(),typeIcons={annual:'🌴',sick:'🩺',unpaid:'📅',late:'⏰',swap:'🔄',loan:'💰'},ar=lang==='ar';
+ const statusClass=String(r.status||'').toLowerCase(),typeIcons={annual:'🌴',sick:'🩺',unpaid:'📅',late:'⏰',swap:'🔄',loan:'💰'};
  const dateLine=r.to_date?'<bdi>'+r.start_date+'</bdi> → <bdi>'+r.to_date+'</bdi>':'<bdi>'+r.start_date+'</bdi>';
- return `<article class="request-card ${statusClass}"><div class="request-card-top"><span class="request-type-icon">${typeIcons[r.type]||'📄'}</span><div class="request-card-title"><b>${L(r.type)}</b>${me.is_manager?' · '+esc(person(r.user_id).full_name):''}<small>${ar?'رقم الطلب':'Request'} #${r.id}</small></div><span class="request-status ${statusClass}">${L(r.status)}</span></div><div class="request-card-details"><span>📅 ${dateLine}</span><span>${r.type==='loan'?'💵 '+Number(r.amount||0).toLocaleString()+' EGP':(r.type==='swap'?'':(ar?'الكمية':'Amount')+': '+r.amount)}</span>${r.status==='Proposed'?'<span>↪ '+(ar?'المقترح':'Proposed')+': <bdi>'+r.new_date+'</bdi> ('+r.new_amount+')</span>':''}</div><div class="request-card-actions">${r.report_path?btn('report','view',r.id):''}${act}</div></article>`;
+ const amountLine=r.type==='loan'?`💵 ${L('requestedAmount')}: ${Number(r.amount||0).toLocaleString()} EGP${r.status==='Approved'&&r.new_amount!=null?` · ${L('approvedAmount')}: ${Number(r.new_amount).toLocaleString()} EGP`:''}`:(r.type==='swap'?'':(ar?'الكمية':'Amount')+': '+r.amount);
+ const note=r.manager_comment?`<div class="request-manager-note"><b>💬 ${L('managerMessage')}</b><p>${esc(r.manager_comment)}</p></div>`:'';
+ return `<article class="request-card ${statusClass}"><div class="request-card-top"><span class="request-type-icon">${typeIcons[r.type]||'📄'}</span><div class="request-card-title"><b>${L(r.type)}</b>${me.is_manager?' · '+esc(person(r.user_id).full_name):''}<small>${ar?'رقم الطلب':'Request'} #${r.id}</small></div><span class="request-status ${statusClass}">${L(r.status)}</span></div><div class="request-card-details"><span>📅 ${dateLine}</span><span>${amountLine}</span>${r.status==='Proposed'?'<span>↪ '+(ar?'المقترح':'Proposed')+': <bdi>'+r.new_date+'</bdi> ('+r.new_amount+')</span>':''}</div>${note}<div class="request-card-actions">${r.report_path?btn('report','view',r.id):''}${act}</div></article>`;
 }
 const list=a=>a.map(reqCard).join('')||`<p>${L('none')}</p>`;
 function employeePanel(){
+ const notifications=D.reqs.filter(r=>r.user_id===me.id&&r.status!=='Pending'&&!r.employee_seen_at);
+ const notificationHtml=notifications.length?`<section class="employee-decision-alert"><div class="employee-alert-heading"><span>🔔</span><div><b>${L('decisionNotice')}</b><small>${L('decisionHelp')}</small></div><strong>${notifications.length}</strong></div>${notifications.map(r=>`<div class="employee-alert-item"><div><b>${L(r.type)} · #${r.id}</b><span class="request-status ${String(r.status).toLowerCase()}">${L(r.status)}</span></div>${r.type==='loan'&&r.status==='Approved'&&r.new_amount!=null?`<p>${L('approvedAmount')}: <b>${Number(r.new_amount).toLocaleString()} EGP</b> (${L('requestedAmount')}: ${Number(r.amount).toLocaleString()} EGP)</p>`:''}${r.manager_comment?`<p class="employee-alert-note">💬 ${esc(r.manager_comment)}</p>`:''}<div>${btn('seen','markRead',r.id)}</div></div>`).join('')}</section>`:'';
  const fixedManager=me.username==='ahmed.sabry';
  const y=today().slice(0,4),sum=(t,p,f=()=>1)=>D.reqs.filter(r=>r.user_id===me.id&&r.type===t&&r.status!=='Rejected'&&r.start_date.startsWith(p)&&f(r)).reduce((s,r)=>s+ +r.amount,0),before=k=>String(me.used_before_year)===y?+me[k]:0;
- return `${me.off_notice?`<section>🔔 ${L('newOff')}<br>${btn('ack','done')}</section>`:''}<section>${L('off')}: <b>${dayName(me.off_day)}</b><br>${L('left')}: <b>${me.annual_days-before('annual_used_before')-sum('annual',y)}</b><br>${L('sickLeft')}: <b>${Math.max(0,5-before('sick_used_before')-sum('sick',y,r=>r.report_path))}</b><br>${L('lateLeft')}: <b>${4-sum('late',today().slice(0,7))}</b></section>
+ return `${notificationHtml}${me.off_notice?`<section>🔔 ${L('newOff')}<br>${btn('ack','done')}</section>`:''}<section>${L('off')}: <b>${dayName(me.off_day)}</b><br>${L('left')}: <b>${me.annual_days-before('annual_used_before')-sum('annual',y)}</b><br>${L('sickLeft')}: <b>${Math.max(0,5-before('sick_used_before')-sum('sick',y,r=>r.report_path))}</b><br>${L('lateLeft')}: <b>${4-sum('late',today().slice(0,7))}</b></section>
  <form data-f="ask">${sel('type',['annual','sick','unpaid','late','swap',...(fixedManager?[]:['loan'])].map(k=>[k,L(k)]),'annual')}
  <div data-for="annual sick unpaid late swap">${inp('date','date','date','','required')}</div><div data-for="annual sick unpaid">${inp('days','days','number',1,'min="1" required')}</div><div data-for="late">${inp('hours','hours','number',1,'min="0.5" max="1" step="0.5" required')}</div><div data-for="swap">${inp('to','to','date','','required')}</div><div data-for="loan">${inp('money','amount','number','','min="1" max="2000" required')}</div><div data-for="sick">${inp('file','report','file','','accept="image/*"')}</div><button>${L('send')}</button></form>${list(D.reqs.filter(r=>r.user_id===me.id))}`;
 }
@@ -344,7 +350,8 @@ document.addEventListener('click',e=>{
  run(async()=>{
   if(a==='tab')tab=x;
   if(a==='out'){await sb.auth.signOut();tab='home'}
-  if(a==='decide')await q(sb.rpc('decide_request',{p_id:+id,p_status:x}));
+  if(a==='decide'){const form=b.closest('form[data-f=decision]'),comment=form?.elements.comment?.value||'',amount=form?.elements.approved_amount?.value;await q(sb.rpc('decide_request',{p_id:+id,p_status:x,p_new_date:null,p_new_amount:amount?Number(amount):null,p_comment:comment}));}
+  if(a==='seen')await q(sb.rpc('mark_request_seen',{p_id:+id}));
   if(a==='reply')await q(sb.rpc('reply_request',{p_id:+id,p_accept:x==='1'}));
   if(a==='ack')await q(sb.rpc('ack_off_notice'));
   if(a==='del')await q(sb.from('adjustments').delete().eq('id',id));
@@ -359,7 +366,7 @@ document.addEventListener('submit',e=>{
   if(f==='login')await q(sb.auth.signInWithPassword({email:v.u.trim().toLowerCase()+'@kubu.example',password:v.p}));
   if(f==='ask'){const path=v.file&&v.file.size?await upload(v.file):null;
    await q(sb.rpc('submit_request',{p_type:v.type,p_date:v.date||today(),p_amount:+(v.type==='late'?v.hours:v.type==='loan'?v.money:v.type==='swap'?1:v.days),p_to:v.to||null,p_report:path}))}
-  if(f==='propose')await q(sb.rpc('decide_request',{p_id:+id,p_status:'Proposed',p_new_date:v.date,p_new_amount:v.n?+v.n:null}));
+  if(f==='propose')await q(sb.rpc('decide_request',{p_id:+id,p_status:'Proposed',p_new_date:v.date,p_new_amount:v.n?+v.n:null,p_comment:v.comment||null}));
   if(f==='adjust'){
    const employee=D.people.find(p=>p.id===id);
    if(employee?.username==='ahmed.sabry')throw new Error('Ahmed Sabry is fixed-salary only; variable payroll adjustments are disabled.');
