@@ -70,7 +70,7 @@ test('salary increase detail explains effective month and old/new salary', () =>
   assert.match(detail, /Effective month: December 2026/);
   assert.match(detail, /Previous salary: 7,500 EGP/);
   assert.match(detail, /New salary: 8,000 EGP/);
-  assert.match(detail, /Reason: Promotion/);
+  assert.match(detail, /Reason: Promotion/);\n  const arContext = makeContext();\n  arContext.__setLang('ar');\n  const ar = arContext.__moneyDetail('base', 'Dec 2026 · Salary increased from EGP 7500 to EGP 8000 · Promotion');\n  assert.match(ar, /شهر بدء التطبيق: ديسمبر ٢٠٢٦/);\n  assert.match(ar, /الراتب السابق/);\n  assert.match(ar, /الراتب الجديد/);\n  assert.match(ar, /السبب: Promotion/);
 });
 
 function makeContext() {
