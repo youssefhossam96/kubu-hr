@@ -67,7 +67,7 @@ function home(){
  return employeePanel();
 }
 function pay(){
- const people=me.is_manager?staff():[me],year=month.slice(0,4),monthAdj=D.adj.filter(a=>String(a.date).slice(0,7)===month);
+ const people=me.is_manager?staff():[me],year=today().slice(0,4),monthAdj=D.adj.filter(a=>String(a.date).slice(0,7)===month);
  const nfmt=n=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(Number(n)||0);
  const money=n=>nfmt(n)+' EGP';
  const balance=p=>{
