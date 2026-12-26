@@ -60,6 +60,7 @@ async function load(){
   q(sb.from('profiles').select('*').order('full_name')),q(sb.from('requests').select('*').order('id',{ascending:false})),
   q(sb.from('adjustments').select('*').order('date',{ascending:false})),q(sb.from('closed_months').select('*')),q(sb.from('salary_changes').select('*').order('effective_month',{ascending:true})),q(sb.from('job_roles').select('*').order('name')),q(sb.from('employee_employment_periods').select('*').order('start_date',{ascending:false}))]);
  D={people,reqs,adj,closed,salaryChanges,roles,employmentPeriods};me=person(session.user.id);
+ if(tab==='home'&&me.is_manager){try{D.payrollDashboard=await q(sb.rpc('payroll_dashboard'))}catch(e){D.payrollDashboard={runs:[],error:String(e.message||e)}}}
  if(!me.active){await sb.auth.signOut();me=null;render();return say('inactive')}
  slips={};
  if(tab==='reports'&&me.is_manager){D.reportSlips={};await Promise.all(staff().map(async p=>D.reportSlips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:rp.d.slice(0,7)+'-01'}))))}
@@ -90,8 +91,35 @@ function employeePanel(){
  <form data-f="ask">${sel('type',['annual','sick','unpaid','late','swap',...(fixedManager?[]:['loan'])].map(k=>[k,L(k)]),'annual')}
  <div data-for="annual sick unpaid late swap">${inp('date','date','date','','required')}</div><div data-for="annual sick unpaid">${inp('days','days','number',1,'min="1" required')}</div><div data-for="late">${inp('hours','hours','number',1,'min="0.5" max="1" step="0.5" required')}</div><div data-for="swap">${inp('to','to','date','','required')}</div><div data-for="loan">${inp('money','amount','number','','min="1" max="2000" required')}</div><div data-for="sick">${inp('file','report','file','','accept="image/*"')}</div><button>${L('send')}</button></form>${list(D.reqs.filter(r=>r.user_id===me.id))}`;
 }
+function payrollControl(){
+ const ar=lang==='ar',todayKey=today(),monthKey=todayKey.slice(0,7);
+ const prior=new Date(todayKey+'T12:00:00');prior.setDate(1);prior.setMonth(prior.getMonth()-1);const salaryMonth=prior.toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'}).slice(0,7);
+ const dateFmt=x=>x?new Date(x+'T12:00:00').toLocaleDateString(ar?'ar-EG':'en-GB',{day:'numeric',month:'short'}):'—';
+ const cash=x=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{maximumFractionDigits:0}).format(Number(x)||0)+' EGP';
+ const people=staff(),closed=(D.closed||[]).filter(c=>String(c.month).slice(0,7)===salaryMonth);
+ const dueDate=p=>{const [y,m]=monthKey.split('-').map(Number),last=new Date(y,m,0).getDate();return y+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(Math.max(1,Number(p.pay_day)||1),last)).padStart(2,'0')};
+ const due=people.map(p=>({p,date:dueDate(p),slip:closed.find(c=>c.user_id===p.id)}));
+ const future=new Date(todayKey+'T12:00:00');future.setDate(future.getDate()+7);const until=future.toLocaleDateString('en-CA');
+ const todayDue=due.filter(x=>x.date===todayKey&&!x.slip),upcoming=due.filter(x=>x.date>todayKey&&x.date<=until),overdue=due.filter(x=>x.date<todayKey&&!x.slip);
+ const unpaid=closed.filter(c=>!c.paid_at),paid=closed.filter(c=>c.paid_at),runs=D.payrollDashboard?.runs||[],problems=runs.filter(x=>['error','skipped_pending'].includes(x.status));
+ const metric=(icon,label,value,sub,cls='')=>'<div class="pc-metric '+cls+'"><span>'+icon+'</span><div><small>'+label+'</small><strong>'+value+'</strong><em>'+sub+'</em></div></div>';
+ const row=x=>'<div class="pc-row"><div class="pc-avatar">'+esc((x.p.full_name||'?').trim().slice(0,1).toUpperCase())+'</div><div class="pc-row-main"><b>'+esc(x.p.full_name)+'</b><small>'+(ar?'يوم الصرف':'Pay day')+' '+Number(x.p.pay_day||1)+' · '+dateFmt(x.date)+'</small></div><span class="pc-pill '+(x.slip?.paid_at?'ok':x.slip?'wait':'due')+'">'+(x.slip?(x.slip.paid_at?(ar?'تم الصرف':'Paid'):(ar?'مغلق · لم يُصرف':'Closed · unpaid')):(ar?'بانتظار الإغلاق':'Awaiting closure'))+'</span></div>';
+ let html='<section class="payroll-hero"><div class="pc-hero-top"><div><span class="pc-eyebrow">KUBU · PAYROLL CONTROL</span><h2>'+(ar?'مركز متابعة الرواتب':'Payroll command centre')+'</h2><p>'+(ar?'نظرة مباشرة على مواعيد الصرف والإغلاق وحالة المدفوعات.':'A live overview of payment dates, automatic closures and outstanding salaries.')+'</p></div><div class="pc-hero-icon">₭</div></div><div class="pc-hero-foot"><span>◉ '+(ar?'الشهر الجاري':'Current month')+'</span><b>'+dateFmt(todayKey)+' · '+esc(salaryMonth)+'</b></div></section>';
+ html+='<div class="pc-metrics">'+metric('📅',ar?'مستحق اليوم':'Due today',todayDue.length,ar?'موظف بموعد صرف اليوم':'Employees scheduled today','accent')+metric('⏳',ar?'خلال 7 أيام':'Next 7 days',upcoming.length,ar?'مواعيد صرف قادمة':'Upcoming payment dates')+metric('🔒',ar?'مغلق وغير مصروف':'Closed · unpaid',unpaid.length,cash(unpaid.reduce((n,c)=>n+Number(c.net||0),0)),'warn')+metric('✓',ar?'تم صرفه':'Paid',paid.length,cash(paid.reduce((n,c)=>n+Number(c.net||0),0)),'good')+'</div>';
+ html+='<section class="pc-panel"><div class="pc-panel-head"><div><h3>'+(ar?'المتابعة المطلوبة':'Needs attention')+'</h3><small>'+(ar?'حالات تحتاج مراجعة':'Items that may need your action')+'</small></div><span class="pc-count '+(overdue.length||problems.length?'alert':'')+'">'+(overdue.length+problems.length)+'</span></div>';
+ if(overdue.length)html+='<div class="pc-alert"><b>⚠️ '+(ar?'مواعيد صرف فائتة دون قسيمة مغلقة':'Past payment dates without a closed payslip')+'</b>'+overdue.map(row).join('')+'</div>';
+ if(problems.length)html+=problems.map(x=>'<div class="pc-issue"><b>'+(x.status==='error'?'⚠️':'⏸️')+' '+esc(x.full_name)+' · '+esc(x.status)+'</b><small>'+esc(x.detail||'')+'</small></div>').join('');
+ if(!overdue.length&&!problems.length)html+='<div class="pc-clear">✓ '+(ar?'لا توجد حالات متأخرة أو أخطاء مسجلة.':'No overdue payrolls or automation errors recorded.')+'</div>';
+ html+='</section><section class="pc-panel"><div class="pc-panel-head"><div><h3>'+(ar?'مواعيد الصرف القادمة':'Upcoming payment schedule')+'</h3><small>'+(ar?'اليوم والأيام السبعة التالية':'Today and the next seven days')+'</small></div><span class="pc-count">'+(todayDue.length+upcoming.length)+'</span></div>';
+ html+=(todayDue.length?'<div class="pc-group-label">'+(ar?'مستحق اليوم':'DUE TODAY')+'</div>'+todayDue.map(row).join(''):'')+(upcoming.length?'<div class="pc-group-label">'+(ar?'القادم':'COMING UP')+'</div>'+upcoming.map(row).join(''):'');
+ if(!todayDue.length&&!upcoming.length)html+='<div class="pc-clear">'+(ar?'لا توجد مواعيد صرف خلال الأيام السبعة القادمة.':'No scheduled payment dates in the next seven days.')+'</div>';
+ html+='</section><section class="pc-panel"><div class="pc-panel-head"><div><h3>'+(ar?'آخر نشاط للأتمتة':'Automation activity')+'</h3><small>'+(ar?'آخر محاولات إغلاق الرواتب':'Latest automatic closure attempts')+'</small></div><span class="pc-live">● '+(ar?'مفعّل':'ACTIVE')+'</span></div>';
+ html+=runs.length?runs.slice(0,8).map(x=>'<div class="pc-row"><div class="pc-avatar">'+(x.status==='closed'?'✓':x.status==='error'?'!':'…')+'</div><div class="pc-row-main"><b>'+esc(x.full_name||'Employee')+'</b><small>'+esc(String(x.payroll_month||'').slice(0,7))+' · '+dateFmt(String(x.updated_at||'').slice(0,10))+'</small></div><span class="pc-pill '+(x.status==='closed'?'ok':x.status==='error'?'bad':'wait')+'">'+esc(x.status)+'</span></div>'+(x.status==='error'||x.status==='skipped_pending'?'<p class="pc-detail">'+esc(x.detail||'')+'</p>':'')).join(''):'<div class="pc-clear">'+(ar?'لم تُسجّل محاولات بعد. ستظهر هنا بعد أول موعد صرف.':'No automation runs recorded yet. Activity will appear after the first payment date.')+'</div>';
+ html+='</section><p class="pc-footnote">🔐 '+(ar?'الإغلاق التلقائي لا يعني أن الموظف استلم المبلغ. أكّد الصرف من صفحة المرتبات.':'Automatic closure does not mean the employee has received the money. Confirm payment from Payslips.')+'</p>';
+ return '<div class="payroll-control">'+html+'</div>';
+}
 function home(){
- if(me.is_manager){const w=D.reqs.filter(r=>r.status==='Pending');return `<h2>🔔 ${L('Pending')}: ${w.length}</h2>${list(w)}<h2>${L('home')}</h2>${list(D.reqs.filter(r=>r.status!=='Pending').slice(0,40))}`}
+ if(me.is_manager){const w=D.reqs.filter(r=>r.status==='Pending');return payrollControl()+'<h2>🔔 '+L('Pending')+': '+w.length+'</h2>'+list(w)+'<h2>'+L('home')+'</h2>'+list(D.reqs.filter(r=>r.status!=='Pending').slice(0,40))}
  return employeePanel();
 }
 function employeeChoices(rows){
