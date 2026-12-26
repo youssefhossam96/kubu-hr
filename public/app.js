@@ -12,7 +12,7 @@ name:['Full name','الاسم بالكامل'],salary:['Monthly salary (EGP)','�
 day:['Daily','يومي'],week:['Weekly','أسبوعي'],month:['Monthly','شهري'],year:['Yearly','سنوي'],
 newPass:['New password (8+ characters)','كلمة مرور جديدة (8 أحرف على الأقل)'],change:['Change password','تغيير كلمة المرور'],backup:['Download backup','تحميل نسخة احتياطية'],history:['Change history','سجل التغييرات'],histTab:['History','السجل التاريخي'],hourlyRate:['Hourly rate (EGP)','سعر الساعة (جنيه)'],calculatedTotal:['Calculated overtime amount','قيمة الإضافي المحسوبة'],bonusPaidAlready:['Has this bonus already been paid?','هل تم صرف هذه المكافأة بالفعل؟'],notPaid:['No — add it to this payslip','لا — تُضاف إلى قسيمة المرتب'],paidAlready:['Yes — already paid, do not add again','نعم — تم صرفها، لا تُضاف مرة أخرى'],readOnly:['Read only','للعرض فقط'],takeHome:['Take-home pay','صافي المبلغ المستحق'],noPayslip:['No payslip for this month','لا توجد قسيمة مرتب لهذا الشهر'],noPayslipHelp:['Choose another month to view an available payslip.','اختر شهراً آخر لعرض قسيمة مرتب متاحة.'],records:['records','سجلات'],archived:['Archived','مؤرشف'],monthlySnapshotHelp:['Monthly record archived from the original workbook. Raw spreadsheet data is hidden for clarity.','سجل شهري محفوظ من ملف الإكسل الأصلي. تم إخفاء البيانات الخام لتسهيل القراءة.'],sourceRow:['Workbook row','رقم الصف في الملف'],startDate:['Start date','تاريخ بداية العمل'],endDate:['End date','تاريخ نهاية العمل'],startSalary:['Starting salary','المرتب عند التعيين'],record:['Record','سجل'],employee:['Employee','الموظف'],selectMonth:['Select month','اختر الشهر'],dailyHistory:['Daily history','السجل اليومي'],monthlyHistory:['Monthly history','السجل الشهري'],employmentHistory:['Employment history','السجل الوظيفي'],noHistory:['No historical records for this selection.','لا توجد سجلات تاريخية لهذا الاختيار.'],historicalPayslip:['Historical payslip','قسيمة المرتب السابقة'],historicalOnly:['Archived workbook data (read-only)','بيانات مؤرشفة من ملف الإكسل (للقراءة فقط)'],
 noLate:['Late hours limit is 4 per month.','الحد 4 ساعات تأخير في الشهر.'],noLoan:['Loan limit is 2,000 per month.','حد السلفة 2000 في الشهر.'],noAnnual:['Not enough annual leave.','الرصيد لا يكفي.'],badSwap:['Pick your day off, at least 2 days ahead.','اختر يوم إجازتك قبلها بيومين على الأقل.'],monthClosed:['That month is closed.','هذا الشهر مغلق.'],pendingRequests:['Decide this month\'s requests first.','راجع طلبات الشهر أولاً.'],futureMonth:['That month has not started.','الشهر لم يبدأ بعد.'],cannotReopen:['Already paid, cannot reopen.','تم الصرف ولا يمكن الفتح.'],inactive:['Account is disabled.','الحساب موقوف.']};
-let lang=localStorage.lang||'en',me,tab='home',D={},month,rp={p:'month'},slips={},hUser='',hMonth='';
+let lang=localStorage.lang||'en',me,tab='home',D={},month,rp={p:'month'},slips={},hUser='',hMonth='',pUser='',pSearch='';
 const L=k=>T[k]?T[k][lang==='ar'?1:0]:k;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -37,7 +37,8 @@ async function load(){
  if(!me.active){await sb.auth.signOut();me=null;render();return say('inactive')}
  slips={};
  if(tab==='pay'){const list=me.is_manager?staff():[me];
-  await Promise.all(list.map(async p=>slips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:month+'-01'}))))}
+  if(!pUser||!list.some(p=>p.id===pUser))pUser=list[0]?.id||'';
+  await Promise.all(list.filter(p=>p.id===pUser).map(async p=>slips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:month+'-01'}))))}
  if(tab==='history'){
   if(!hUser)hUser=me.is_manager?(staff()[0]?.id||''):me.id;
   if(!hMonth)hMonth=closed.filter(c=>c.user_id===(me.is_manager?hUser:me.id)).map(c=>c.month.slice(0,7)).sort().at(-1)||month;
@@ -66,8 +67,13 @@ function home(){
  if(me.is_manager){const w=D.reqs.filter(r=>r.status==='Pending');return `<h2>🔔 ${L('Pending')}: ${w.length}</h2>${list(w)}<h2>${L('home')}</h2>${list(D.reqs.filter(r=>r.status!=='Pending').slice(0,40))}`}
  return employeePanel();
 }
+function employeeChoices(rows){
+ const filtered=rows.filter(p=>String(p.full_name||'').toLowerCase().includes(pSearch.toLowerCase())||String(p.job_title||'').toLowerCase().includes(pSearch.toLowerCase()));
+ if(!filtered.length)return '<p class="employee-no-results">'+(lang==='ar'?'لا يوجد موظف بهذا الاسم':'No employees found. Try another name.')+'</p>';
+ return filtered.map(p=>'<button type="button" class="employee-choice '+(p.id===pUser?'selected':'')+'" data-a="selectEmployee" data-id="'+p.id+'"><span class="employee-initial">'+esc((p.full_name||'?').trim().charAt(0).toUpperCase())+'</span><span class="employee-choice-text"><b>'+esc(p.full_name)+'</b><small>'+esc(p.job_title||'')+'</small></span><span class="employee-choice-check">'+(p.id===pUser?'✓':'›')+'</span></button>').join('');
+}
 function pay(){
- const people=me.is_manager?staff():[me],year=today().slice(0,4),monthAdj=D.adj.filter(a=>String(a.date).slice(0,7)===month);
+ const allPeople=me.is_manager?staff():[me],people=allPeople.filter(p=>p.id===pUser),year=today().slice(0,4),monthAdj=D.adj.filter(a=>String(a.date).slice(0,7)===month);
  const nfmt=n=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(Number(n)||0);
  const money=n=>nfmt(n)+' EGP';
  const balance=p=>{
@@ -77,7 +83,8 @@ function pay(){
   const freeUsed=monthAdj.filter(a=>a.user_id===p.id&&a.kind==='delay'&&Number(a.hours)<=1&&Number(a.amount)<=0.01).reduce((n,a)=>n+Number(a.hours||0),0);
   return {annual:Math.max(0,Number(p.annual_days||0)-annualBefore-annualUsed),annualTotal:Number(p.annual_days||0),annualUsed:annualBefore+annualUsed,sick:Math.max(0,5-sickBefore-sickUsed),sickUsed:sickBefore+sickUsed,free:Math.max(0,4-freeUsed),freeUsed};
  };
- return '<div class="pay-toolbar"><label>'+L('selectMonth')+'<input type="month" data-c="month" value="'+month+'"></label><div class="pay-legend">📅 '+year+' · '+(lang==='ar'?'أرصدة الإجازات':'Leave balances')+'</div></div>'+people.map(p=>{
+ const picker=me.is_manager?'<section class="employee-picker"><div class="employee-picker-heading"><div><h2>'+(lang==='ar'?'اختر الموظف':'Choose an employee')+'</h2><small>'+(lang==='ar'?'ابحث بالاسم أو اختر من القائمة':'Search by name or tap an employee below')+'</small></div><span class="employee-count">'+allPeople.length+' '+(lang==='ar'?'موظف':'employees')+'</span></div><input id="payEmployeeSearch" type="search" autocomplete="off" placeholder="'+(lang==='ar'?'ابحث عن اسم الموظف...':'Search employee name...')+'" value="'+esc(pSearch)+'"><div class="employee-picker-grid" id="payEmployeeResults">'+employeeChoices(allPeople)+'</div></section>':'';
+ return picker+'<div class="pay-toolbar"><label>'+L('selectMonth')+'<input type="month" data-c="month" value="'+month+'"></label><div class="pay-legend">📅 '+year+' · '+(lang==='ar'?'أرصدة الإجازات':'Leave balances')+'</div></div>'+people.map(p=>{
   const lines=slips[p.id]||[],c=D.closed.find(c=>c.user_id===p.id&&c.month.startsWith(month)),net=lines.reduce((n,l)=>n+Number(l.value||0),0),fixedManager=p.username==='ahmed.sabry',b=balance(p);
   const adj=fixedManager?[]:monthAdj.filter(a=>a.user_id===p.id);
   const status=c?'<span class="pay-status">'+(c.paid_at?'✓ '+L('isPaid'):'🔒 '+L('closed'))+'</span>':'<span class="pay-status open">● '+(lang==='ar'?'مفتوح':'Open')+'</span>';
@@ -187,6 +194,7 @@ async function run(fn){
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const {a,id,x}=b.dataset;
  if(a==='lang'){lang=lang==='ar'?'en':'ar';localStorage.lang=lang;return render()}
+ if(a==='selectEmployee'){pUser=id;return run(async()=>{})}
  if(a==='dl')return download(id);
  if(a==='report'){const w=open();return q(sb.storage.from('reports').createSignedUrl(D.reqs.find(r=>r.id==id).report_path,60)).then(d=>w.location=d.signedUrl).catch(e=>say(e.message))}
  if((a==='del'||a==='month')&&!confirm(L('sure')))return;
@@ -240,5 +248,5 @@ function handleControlChange(e){
  rp[c]=value;render();
 }
 document.addEventListener('change',handleControlChange,true);
-document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('form[data-f=adjust]');if(f&&['hours','hourly_rate','date'].includes(e.target.name))adjustFields(f)});
+document.addEventListener('input',e=>{if(e.target.id==='payEmployeeSearch'){pSearch=e.target.value;const box=$('payEmployeeResults');if(box)box.innerHTML=employeeChoices(me.is_manager?staff():[me]);return;}const f=e.target.closest&&e.target.closest('form[data-f=adjust]');if(f&&['hours','hourly_rate','date'].includes(e.target.name))adjustFields(f)});
 load().catch(e=>{render();say(e.message)});
