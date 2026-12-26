@@ -14,6 +14,32 @@ salaryIncrease:['Salary increase','زيادة الراتب'],currentSalary:['Cur
 noLate:['Late hours limit is 4 per month.','الحد 4 ساعات تأخير في الشهر.'],noLoan:['Loan limit is 2,000 per month.','حد السلفة 2000 في الشهر.'],noAnnual:['Not enough annual leave.','الرصيد لا يكفي.'],badSwap:['Pick your day off, at least 2 days ahead.','اختر يوم إجازتك قبلها بيومين على الأقل.'],monthClosed:['That month is closed.','هذا الشهر مغلق.'],pendingRequests:['Decide this month\'s requests first.','راجع طلبات الشهر أولاً.'],futureMonth:['That month has not started.','الشهر لم يبدأ بعد.'],cannotReopen:['Already paid, cannot reopen.','تم الصرف ولا يمكن الفتح.'],inactive:['Account is disabled.','الحساب موقوف.']};
 let lang=localStorage.lang||'en',me,tab='home',D={},month,rp={p:'month'},slips={},hUser='',hMonth='',pUser='',pSearch='';
 const L=k=>T[k]?T[k][lang==='ar'?1:0]:k;
+const moneyDetail=(item,detail)=>{
+ if(!detail)return '';
+ const ar=lang==='ar',num=n=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(Number(n)||0),parts=String(detail).split(' · ');
+ const months={Jan:['January','يناير'],Feb:['February','فبراير'],Mar:['March','مارس'],Apr:['April','أبريل'],May:['May','مايو'],Jun:['June','يونيو'],Jul:['July','يوليو'],Aug:['August','أغسطس'],Sep:['September','سبتمبر'],Oct:['October','أكتوبر'],Nov:['November','نوفمبر'],Dec:['December','ديسمبر']};
+ const dateText=raw=>{const z=raw.split(' ');if(z.length===3&&months[z[1]])return ar?num(z[0])+' '+months[z[1]][1]+' '+num(z[2]):num(z[0])+' '+months[z[1]][0]+' '+z[2];if(z.length===2&&months[z[0]])return months[z[0]][ar?1:0]+' '+num(z[1]);return raw};
+ const date=parts.shift()||'',reason=parts.shift()||'',dateLabel=ar?'التاريخ':'Date',reasonLabel=ar?'السبب':'Reason',items=[];
+ if(item==='base'&&reason.startsWith('Salary increased from')){
+  const z=reason.split('Salary increased from EGP ')[1]||'',w=z.split(' to EGP '),last=(w[1]||'').split(' · ');
+  items.push((ar?'شهر بدء التطبيق':'Effective month')+': '+dateText(date));
+  if(w.length>1){items.push((ar?'الراتب السابق':'Previous salary')+': '+num(w[0])+' EGP');items.push((ar?'الراتب الجديد':'New salary')+': '+num((last[0]||'').replace(/[^0-9.]/g,''))+' EGP');if(last[1])items.push(reasonLabel+': '+last.slice(1).join(' · '));}
+ }else{
+  if(date)items.push(dateLabel+': '+dateText(date));
+  if(reason)items.push(reasonLabel+': '+reason);
+  const rest=parts.join(' · ');
+  if(item==='deduction'){const m=rest.match(/[0-9.]+/);if(m)items.push((ar?'مدة الخصم':'Deduction duration')+': '+num(m[0])+' '+(ar?'يوم':'day(s)'));}
+  else if(item==='delay'){
+   const m=rest.match(/[0-9.]+/);if(m)items.push((ar?'مدة التأخير':'Late duration')+': '+num(m[0])+' '+(ar?'ساعة':'hour(s)'));
+   items.push((ar?'طريقة الاحتساب':'Calculation')+': '+(rest.includes('full-day')?(ar?'خصم يوم كامل':'Full-day deduction'):rest.includes('half-day')?(ar?'خصم نصف يوم':'Half-day deduction'):rest.includes('allowance')?(ar?'ضمن الساعات المجانية الشهرية':'Within monthly free-hours allowance'):(ar?'خصم تأخير':'Late deduction')));
+  }else if(item==='overtime'){
+   const m=rest.match(/([0-9.]+) h × EGP ([0-9.]+)\/hour/i);
+   if(m){items.push((ar?'الساعات الإضافية':'Extra hours')+': '+num(m[1])+' '+(ar?'ساعة':'h'));items.push((ar?'سعر الساعة':'Hourly rate')+': '+num(m[2])+' EGP');}
+  }else if(rest)items.push(rest);
+ }
+ return items.length?' — '+items.join(' — '):'';
+};
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
@@ -96,7 +122,7 @@ function pay(){
    stat('⏱️',L('freeHoursLeft'),nfmt(b.free)+' h',(lang==='ar'?'المستخدم':'Used')+': '+nfmt(b.freeUsed)+' / 4')+
    '</div>';
   const earningLines=lines.filter(l=>Number(l.value)>0),deductionLines=lines.filter(l=>Number(l.value)<0),earningTotal=earningLines.reduce((n,l)=>n+(Number(l.value)||0),0),deductionTotal=deductionLines.reduce((n,l)=>n+Math.abs(Number(l.value)||0),0);
-  const renderLines=arr=>arr.map(l=>'<div class="pay-line"><span>'+esc(L(l.item))+(l.detail?' · '+esc(l.detail):'')+'</span><b dir="ltr">'+money(Math.abs(Number(l.value)||0))+'</b></div>').join('');
+  const renderLines=arr=>arr.map(l=>'<div class="pay-line"><span>'+esc(L(l.item))+(l.detail?esc(moneyDetail(l.item,l.detail)):'')+'</span><b dir="ltr">'+money(Math.abs(Number(l.value)||0))+'</b></div>').join('');
   const payslip='<div class="pay-subsection"><h3>'+L('earnings')+'</h3>'+(renderLines(earningLines)||'<p class="pay-empty">0 EGP</p>')+'<div class="pay-line pay-earning-total"><b>'+L('totalEarnings')+'</b><b dir="ltr">'+money(earningTotal)+'</b></div></div><div class="pay-subsection"><h3>'+L('deductions')+'</h3>'+(renderLines(deductionLines)||'<p class="pay-empty">'+L('noDeductions')+'</p>')+'<div class="pay-line pay-deduction-total"><b>'+L('totalDeductions')+'</b><b dir="ltr">'+money(deductionTotal)+'</b></div></div>';
   const adjustmentList=adj.map(a=>'<div class="pay-adjust-row"><div><b>'+esc(L(a.kind))+(a.kind==='delay'?' · '+nfmt(a.hours)+' h':' · '+money(a.amount))+'</b><small>'+esc(a.reason||'')+(a.kind==='bonus'&&a.paid_already?' · '+L('paidAlready'):'')+(a.kind==='overtime'&&a.hours?' · '+nfmt(a.hours)+' h × '+nfmt(a.hourly_rate)+' EGP/h':'')+(a.kind==='deduction'&&a.deduction_days?' · '+a.deduction_days+' '+(lang==='ar'?'يوم':'day(s)'):'')+'</small></div>'+btn('del','del',a.id)+'</div>').join('');
   const controls=!me.is_manager?'':c?(c.paid_at?'':btn('month','paid',p.id,'mark_paid')+btn('month','reopen',p.id,'reopen_month')):btn('month','close',p.id,'close_month');
@@ -203,26 +229,7 @@ function download(id){
  const money=v=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(Number(v)||0)+' EGP';
  const [payYear,payMonth]=month.split('-').map(Number),paymentDate=new Date(payYear,payMonth-1,Math.min(Number(p.pay_day)||1,new Date(payYear,payMonth,0).getDate())).toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'long',year:'numeric'});
  const title='KUBU · '+p.full_name+' · '+month,meta=[p.job_title||'',(lang==='ar'?'تاريخ الصرف':'Payment date')+': '+paymentDate,(lang==='ar'?'الحالة':'Status')+': '+(closed?(closed.paid_at?(lang==='ar'?'تم الصرف':'Paid'):(lang==='ar'?'مغلق':'Closed')):(lang==='ar'?'مفتوح':'Open'))];
- const arMonths={Jan:'يناير',Feb:'فبراير',Mar:'مارس',Apr:'أبريل',May:'مايو',Jun:'يونيو',Jul:'يوليو',Aug:'أغسطس',Sep:'سبتمبر',Oct:'أكتوبر',Nov:'نوفمبر',Dec:'ديسمبر'};
- const arNum=n=>new Intl.NumberFormat('ar-EG',{maximumFractionDigits:2}).format(Number(n)||0);
- const readableDetail=(item,detail)=>{
-  if(!detail)return '';
-  if(lang!=='ar')return ' · '+detail;
-  const parts=String(detail).split(' · '),rawDate=parts.shift()||'',dateMatch=rawDate.match(/^(\d{1,2}) ([A-Za-z]{3}) (\d{4})$/);
-  const date=dateMatch?arNum(dateMatch[1])+' '+(arMonths[dateMatch[2]]||dateMatch[2])+' '+arNum(dateMatch[3]):rawDate;
-  const reason=parts.shift()||'غير محدد',out=['التاريخ: '+date,'السبب: '+reason];
-  if(item==='deduction'){const days=(parts.shift()||'').match(/[\d.]+/);if(days)out.push('عدد أيام الخصم: '+arNum(days[0])+' يوم');}
-  else if(item==='delay'){
-   const hours=(parts.shift()||'').match(/[\d.]+/);if(hours)out.push('مدة التأخير: '+arNum(hours[0])+' ساعة');
-   const status=parts.join(' · ');
-   out.push('طريقة الاحتساب: '+(status.includes('full-day')?'خصم يوم كامل':status.includes('half-day')?'خصم نصف يوم':status.includes('allowance')?'ضمن الساعات المجانية المسموح بها':'خصم تأخير'));
-  }else if(item==='overtime'){
-   const extra=parts.join(' · '),m=extra.match(/([\d.]+)\s*h\s*×\s*EGP\s*([\d.]+)\/hour/i);
-   if(m){out.push('عدد الساعات الإضافية: '+arNum(m[1])+' ساعة');out.push('سعر الساعة: '+arNum(m[2])+' جنيه');}
-  }else if(parts.length)out.push(parts.join(' · '));
-  return ' — '+out.join(' — ');
- };
- const earningEntries=lines.filter(l=>Number(l.value)>0).map(l=>({label:L(l.item)+(l.detail?readableDetail(l.item,l.detail):''),value:Number(l.value)||0}));
+ const earningEntries=lines.filter(l=>Number(l.value)>0).map(l=>({label:L(l.item)+(l.detail?moneyDetail(l.item,l.detail):''),value:Number(l.value)||0}));
  const deductionEntries=lines.filter(l=>Number(l.value)<0).map(l=>({label:L(l.item)+(l.detail?readableDetail(l.item,l.detail):''),value:Math.abs(Number(l.value)||0)}));
  const entries=[{label:L('earnings'),section:true},...earningEntries,{label:L('totalEarnings'),value:earningEntries.reduce((n,x)=>n+x.value,0),total:true},{label:L('deductions'),section:true},...(deductionEntries.length?deductionEntries:[{label:L('noDeductions'),value:0}]),{label:L('totalDeductions'),value:deductionEntries.reduce((n,x)=>n+x.value,0),total:true}];
  const totalEarned=earningEntries.reduce((n,x)=>n+x.value,0),totalDeductions=deductionEntries.reduce((n,x)=>n+x.value,0),net=totalEarned-totalDeductions;
