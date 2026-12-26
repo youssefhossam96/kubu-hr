@@ -47,7 +47,17 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Cairo'});
 month=today().slice(0,7);rp.d=today();
 const dayName=i=>new Date(Date.UTC(2023,0,1+i)).toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{weekday:'long',timeZone:'UTC'});
-const say=k=>{$('msg').textContent=k?L(k):''};
+let messageTimer=null;
+const say=k=>{
+ const el=$('msg');if(!el)return;
+ if(messageTimer){clearTimeout(messageTimer);messageTimer=null;}
+ const message=k?L(k):'';
+ el.textContent=message;
+ const success=message==='Done'||message===L('staffCreateSuccess')||message===L('staffTerminateSuccess')||message===L('staffReactivateSuccess')||message===L('roleSaved');
+ el.dataset.state=!message?'':(success?'success':'info');
+ el.classList.toggle('visible',!!message);
+ if(message)messageTimer=setTimeout(()=>{el.textContent='';el.dataset.state='';el.classList.remove('visible');messageTimer=null},success?3600:6500);
+};
 const btn=(a,label,id='',x='')=>`<button type="button" data-a="${a}" data-id="${id}" data-x="${x}">${L(label)}</button>`;
 const inp=(n,l,type='text',v='',x='')=>`<label>${L(l)}<input name="${n}" type="${type}" value="${esc(v)}" ${x}></label>`;
 const sel=(n,opts,v,x='')=>`<select name="${n}" ${x}>${opts.map(([k,t])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
@@ -308,10 +318,12 @@ async function upload(file){
 }
 let busy=false;
 async function run(fn){
- if(busy)return;busy=true;say('');
+ if(busy)return;busy=true;
+ const root=$('app');if(root)root.setAttribute('aria-busy','true');
+ say('');
  try{const m=await fn();await load();if(m)say(m)}
- catch(e){say(/Invalid login/.test(e.message)?'bad':e.message)}
- busy=false;
+ catch(e){say(/Invalid login/.test(e.message)?'bad':(e?.message||'Something went wrong. Please try again.'))}
+ finally{busy=false;const current=$('app');if(current)current.removeAttribute('aria-busy')}
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const {a,id,x}=b.dataset;
