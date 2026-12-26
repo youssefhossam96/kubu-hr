@@ -131,7 +131,7 @@ function adjustFields(form){
  const prior=(D.adj||[]).filter(a=>a.user_id===id&&a.kind==='delay'&&String(a.date).slice(0,7)===monthKey&&a.date<date).reduce((n,a)=>n+(Number(a.hours)||0),0);
  const remaining=Math.max(0,4-prior),lateHours=Number(form.elements.hours?.value)||0;
  const lateOut=form.querySelector('[data-late-preview]');
- if(lateOut){const free=prior>=4?false:true,full=lateHours>1;lateOut.textContent=(L('freeHoursLeft')+': '+remaining.toFixed(2)+' h. ')+(lateHours>0?(free?L('lateRuleFree'):(full?L('lateRuleFull'):L('lateRuleHalf'))):'');}
+ if(lateOut){const chargeable=Math.max(0,lateHours-remaining),full=chargeable>1;lateOut.textContent=(L('freeHoursLeft')+': '+remaining.toFixed(2)+' h. ')+(lateHours>0?(chargeable===0?L('lateRuleFree'):(full?L('lateRuleFull'):L('lateRuleHalf'))):'');}
  const days=Number(form.elements.deduction_days?.value)||0,disc=form.querySelector('[data-deduction-preview]');
  if(disc)disc.textContent=L('dayDeduction')+': '+Math.round((Number(personRow?.salary)||0)/30*days)+' EGP';
 }
