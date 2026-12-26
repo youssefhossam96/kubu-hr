@@ -57,8 +57,8 @@ test('money detail renderer explains disciplinary deductions in both languages',
   assert.match(detail, /Date:/);
   assert.match(detail, /Reason: Gg/);
   assert.match(detail, /Deduction duration: 1 day\(s\)/);
-  context.lang = 'ar';
-  const ar = context.moneyDetail('deduction', '26 Dec 2026 · Gg · 1 day(s)');
+  context.__setLang('ar');
+  const ar = context.__moneyDetail('deduction', '26 Dec 2026 · Gg · 1 day(s)');
   assert.match(ar, /التاريخ/);
   assert.match(ar, /السبب/);
   assert.match(ar, /مدة الخصم/);
@@ -66,7 +66,7 @@ test('money detail renderer explains disciplinary deductions in both languages',
 
 test('salary increase detail explains effective month and old/new salary', () => {
   const context = makeContext();
-  const detail = context.moneyDetail('base', 'Dec 2026 · Salary increased from EGP 7500 to EGP 8000 · Promotion');
+  const detail = context.__moneyDetail('base', 'Dec 2026 · Salary increased from EGP 7500 to EGP 8000 · Promotion');
   assert.match(detail, /Effective month: December 2026/);
   assert.match(detail, /Previous salary: 7,500 EGP/);
   assert.match(detail, /New salary: 8,000 EGP/);
