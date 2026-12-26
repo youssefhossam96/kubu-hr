@@ -305,6 +305,31 @@ label{display:block;font-weight:700;margin:10px 0;color:var(--ink)}
 .employee-request-balance{margin:12px 0;padding:15px;border:1px solid #f0ded9;border-radius:15px;background:#fffaf8;line-height:2}
 .employee-request-history{margin-top:10px}
 
+
+/* KUBU cross-platform form sizing: prevent intrinsic controls/grid items overflowing */
+*,*::before,*::after{box-sizing:border-box}
+html,body{width:100%;max-width:100%}
+main,#app,.history-page,.history-toolbar,.history-toolbar>*{min-width:0;max-width:100%}
+input,select,textarea{min-width:0;max-width:100%}
+.history-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+.history-toolbar>label{display:block;min-width:0;width:100%}
+.history-toolbar input[type="month"]{
+ display:block;
+ width:100%;
+ min-width:0;
+ max-width:100%;
+ margin-inline:0;
+ -webkit-appearance:none;
+ appearance:none;
+}
+@media(max-width:520px){
+ .history-toolbar{grid-template-columns:minmax(0,1fr)}
+ .history-toolbar>*{min-width:0;width:100%}
+ .history-toolbar input[type="month"]{width:100%;min-width:0;max-width:100%}
+}
+/* Keep interactive controls comfortable on touch screens without forcing desktop sizing */
+input,select,textarea,button{touch-action:manipulation}
+
 </style>
 </head>
 <body>
