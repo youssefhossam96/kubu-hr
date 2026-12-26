@@ -97,10 +97,12 @@ function payrollControl(){
  const dateFmt=x=>x?new Date(x+'T12:00:00').toLocaleDateString(ar?'ar-EG':'en-GB',{day:'numeric',month:'short'}):'—';
  const cash=x=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{maximumFractionDigits:0}).format(Number(x)||0)+' EGP';
  const people=staff(),closed=(D.closed||[]).filter(c=>String(c.month).slice(0,7)===salaryMonth);
- const dueDate=p=>{const [y,m]=monthKey.split('-').map(Number),last=new Date(y,m,0).getDate();return y+'-'+String(m).padStart(2,'0')+'-'+String(Math.min(Math.max(1,Number(p.pay_day)||1),last)).padStart(2,'0')};
- const due=people.map(p=>({p,date:dueDate(p),slip:closed.find(c=>c.user_id===p.id)}));
- const future=new Date(todayKey+'T12:00:00');future.setDate(future.getDate()+7);const until=future.toLocaleDateString('en-CA');
- const todayDue=due.filter(x=>x.date===todayKey&&!x.slip),upcoming=due.filter(x=>x.date>todayKey&&x.date<=until),overdue=due.filter(x=>x.date<todayKey&&!x.slip);
+ const dateFor=(p,base)=>{const [y,m]=base.split('-').map(Number),first=new Date(Date.UTC(y,m-1,1)),last=new Date(Date.UTC(y,m,0)).getUTCDate(),day=Math.min(Math.max(1,Number(p.pay_day)||1),last);return first.getUTCFullYear()+'-'+String(first.getUTCMonth()+1).padStart(2,'0')+'-'+String(day).padStart(2,'0')};
+ const addDays=(iso,n)=>{const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+ const currentDue=people.map(p=>({p,date:dateFor(p,monthKey),slip:closed.find(c=>c.user_id===p.id)}));
+ const nextDue=currentDue.map(x=>{let date=x.date;if(date<=todayKey){const d=new Date(todayKey+'T12:00:00Z');d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+1);date=dateFor(x.p,d.toISOString().slice(0,7));}return {...x,date}});
+ const until=addDays(todayKey,7);
+ const todayDue=currentDue.filter(x=>x.date===todayKey&&!x.slip),upcoming=nextDue.filter(x=>x.date>todayKey&&x.date<=until),overdue=currentDue.filter(x=>x.date<todayKey&&!x.slip);
  const unpaid=closed.filter(c=>!c.paid_at),paid=closed.filter(c=>c.paid_at),runs=D.payrollDashboard?.runs||[],problems=runs.filter(x=>['error','skipped_pending'].includes(x.status));
  const metric=(icon,label,value,sub,cls='')=>'<div class="pc-metric '+cls+'"><span>'+icon+'</span><div><small>'+label+'</small><strong>'+value+'</strong><em>'+sub+'</em></div></div>';
  const row=x=>'<div class="pc-row"><div class="pc-avatar">'+esc((x.p.full_name||'?').trim().slice(0,1).toUpperCase())+'</div><div class="pc-row-main"><b>'+esc(x.p.full_name)+'</b><small>'+(ar?'يوم الصرف':'Pay day')+' '+Number(x.p.pay_day||1)+' · '+dateFmt(x.date)+'</small></div><span class="pc-pill '+(x.slip?.paid_at?'ok':x.slip?'wait':'due')+'">'+(x.slip?(x.slip.paid_at?(ar?'تم الصرف':'Paid'):(ar?'مغلق · لم يُصرف':'Closed · unpaid')):(ar?'بانتظار الإغلاق':'Awaiting closure'))+'</span></div>';
