@@ -56,7 +56,7 @@ const staff=()=>D.people.filter(p=>p.payroll_eligible&&p.active);
 async function load(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session){me=null;return render()}
- const [people,reqs,adj,closed,salaryChanges]=await Promise.all([
+ const [people,reqs,adj,closed,salaryChanges,roles]=await Promise.all([
   q(sb.from('profiles').select('*').order('full_name')),q(sb.from('requests').select('*').order('id',{ascending:false})),
   q(sb.from('adjustments').select('*').order('date',{ascending:false})),q(sb.from('closed_months').select('*')),q(sb.from('salary_changes').select('*').order('effective_month',{ascending:true})),q(sb.from('job_roles').select('*').order('name'))]);
  D={people,reqs,adj,closed,salaryChanges,roles};me=person(session.user.id);
