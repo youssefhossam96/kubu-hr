@@ -103,6 +103,7 @@ function reqCard(r){
 }
 const list=a=>a.map(reqCard).join('')||`<p>${L('none')}</p>`;
 function employeePanel(){
+ const ar=lang==='ar';
  const notifications=D.reqs.filter(r=>r.user_id===me.id&&r.status!=='Pending'&&!r.employee_seen_at);
  const notificationHtml=notifications.length?`<section class="employee-decision-alert"><div class="employee-alert-heading"><span>🔔</span><div><b>${L('decisionNotice')}</b><small>${L('decisionHelp')}</small></div><strong>${notifications.length}</strong></div>${notifications.map(r=>`<div class="employee-alert-item"><div><b>${L(r.type)} · #${r.id}</b><span class="request-status ${String(r.status).toLowerCase()}">${L(r.status)}</span></div>${r.status==='Proposed'?`<p>↪ ${ar?'الموعد المقترح':'Suggested date'}: <bdi>${r.new_date}</bdi>${r.new_amount!=null?' · '+(ar?'الكمية':'Amount')+': '+r.new_amount:''}</p>`:''}${r.type==='loan'&&r.status==='Approved'&&r.new_amount!=null?`<p>${L('approvedAmount')}: <b>${Number(r.new_amount).toLocaleString()} EGP</b> (${L('requestedAmount')}: ${Number(r.amount).toLocaleString()} EGP)</p>`:''}${r.manager_comment?`<p class="employee-alert-note">💬 ${esc(r.manager_comment)}</p>`:''}<div>${btn('seen','markRead',r.id)}</div></div>`).join('')}</section>`:'';
  const fixedManager=me.username==='ahmed.sabry';
