@@ -122,7 +122,7 @@ function render(){
  const sw=`<button type="button" data-a="lang">${lang==='ar'?'English':'العربية'}</button>`;
  if(!me){$('app').innerHTML=sw+`<form data-f="login">${inp('u','user','text','','required autocapitalize="none" autocomplete="username"')}${inp('p','pass','password','','required autocomplete="current-password"')}<button>${L('in')}</button></form>`;return}
  const tabs=me.is_manager?['home','pay','staff','history','reports','account']:['home','pay','history','account'];
- $('app').innerHTML=sw+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t)}</button>`).join('')}</nav>`+({home,pay,staff:staffTab,history:historyTab,reports,account})[tab]();
+ $('app').innerHTML=sw+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t==='history'?'histTab':t)}</button>`).join('')}</nav>`+({home,pay,staff:staffTab,history:historyTab,reports,account})[tab]();
  fields();
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
@@ -180,6 +180,8 @@ document.addEventListener('submit',e=>{
 document.addEventListener('change',e=>{
  const c=e.target.dataset.c;if(e.target.name==='type')return fields();if(!c||!e.target.value)return;
  if(c==='month'){month=e.target.value;return run(async()=>{})}
+ if(c==='hMonth'){hMonth=e.target.value;return run(async()=>{})}
+ if(c==='hUser'){hUser=e.target.value;hMonth='';return run(async()=>{})}
  rp[c]=e.target.value;render();
 });
 load().catch(e=>{render();say(e.message)});
