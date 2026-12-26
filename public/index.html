@@ -111,6 +111,69 @@ label{display:block;font-weight:700;margin:10px 0;color:var(--ink)}
 /* Manager reports dashboard */
 .reports-dashboard{display:grid;gap:14px}.report-filter{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.report-filter h2{grid-column:1/-1;margin:0;font-size:23px}.report-filter label{margin:0}.report-filter>small{grid-column:1/-1;color:var(--muted);font-size:13px}.report-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.report-kpi{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;padding:14px;background:#fff;border:1px solid var(--line);border-radius:16px;min-width:0}.report-kpi>span{grid-row:1/4;font-size:27px}.report-kpi small,.report-kpi strong,.report-kpi em{display:block;min-width:0}.report-kpi small{font-size:13px;color:var(--muted);font-weight:700}.report-kpi strong{font-size:20px;overflow-wrap:anywhere;line-height:1.35}.report-kpi em{font-size:12px;color:var(--muted);font-style:normal}.report-card{padding:15px;background:#fff;border:1px solid var(--line);border-radius:16px}.report-card h3{margin:0 0 10px;font-size:19px}.report-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f1e6e3}.report-row:last-child{border:0}.report-row b{text-align:end;white-space:nowrap}.report-employee{margin:8px 0;border:1px solid var(--line);border-radius:12px;padding:0;box-shadow:none}.report-employee summary{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;cursor:pointer}.report-employee summary span{font-weight:700;color:#205c39;white-space:nowrap}.report-employee-body{padding:0 12px 8px}.report-employee-body .report-row{font-size:14px}
 @media(max-width:420px){.report-filter{grid-template-columns:1fr}.report-filter h2,.report-filter>small{grid-column:1}.report-kpi strong{font-size:17px}}
+
+/* KUBU staff workspace */
+.staff-dashboard{display:grid;gap:14px}
+.staff-welcome{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:20px;background:linear-gradient(135deg,#fff0ec,#fff 72%);border:1px solid #efcbc5}
+.staff-welcome h2{margin:2px 0;font-size:25px;line-height:1.25;color:#321b18}
+.staff-welcome p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.staff-eyebrow{font-size:11px;letter-spacing:1.8px;font-weight:700;color:#a32a24}
+.staff-welcome-icon{width:58px;height:58px;flex:none;display:grid;place-items:center;border-radius:18px;background:#ffe2dc;font-size:30px}
+.staff-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.staff-stat{display:flex;gap:9px;align-items:center;min-width:0;padding:12px 10px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.staff-stat>span{font-size:23px}
+.staff-stat small,.staff-stat b,.staff-stat em{display:block}
+.staff-stat small{font-size:11px;color:var(--muted);font-weight:700;line-height:1.3}
+.staff-stat b{font-size:23px;line-height:1.35}
+.staff-stat em{font-size:10px;color:var(--muted);font-style:normal;line-height:1.25}
+.staff-directory{padding:15px;background:#fff;border:1px solid var(--line);border-radius:18px}
+.staff-directory-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.staff-directory-heading h3{margin:0;font-size:21px}
+.staff-directory-heading small{font-size:13px;color:var(--muted)}
+.staff-directory-heading>span{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#fff0ed}
+#staffSearch{width:100%;border:2px solid #e8c9c4;background:#fff;margin:8px 0 10px}
+.staff-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+.staff-filters button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;width:100%;margin:0;padding:8px 5px;min-height:43px;background:#fff7f5;border:1px solid var(--line);color:var(--ink);font-size:13px;box-shadow:none}
+.staff-filters button.selected{background:#9f211d;border-color:#9f211d;color:#fff}
+.staff-filters button b{font-size:11px;opacity:.8}
+.staff-results{display:grid;gap:9px}
+.staff-card{margin:0;padding:0;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#fff;box-shadow:none}
+.staff-card[hidden]{display:none}
+.staff-card>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:12px}
+.staff-card>summary::-webkit-details-marker{display:none}
+.staff-avatar{width:43px;height:43px;flex:none;border-radius:14px;display:grid;place-items:center;background:#ffebe7;color:#9f211d;font-size:16px;font-weight:700}
+.staff-card-main{flex:1;min-width:0}
+.staff-card-main b,.staff-card-main small,.staff-card-side b,.staff-card-side small{display:block}
+.staff-card-main b{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.staff-card-main small{font-size:12px;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.staff-card-side{text-align:end;flex:none}
+.staff-card-side b{font-size:13px;white-space:nowrap}
+.staff-card-side small{font-size:11px;font-weight:700}
+.staff-active{color:#267347}.staff-inactive{color:#a35b22}
+.staff-chevron{font-size:20px;color:#a32a24;transition:transform .2s}
+.staff-card[open] .staff-chevron{transform:rotate(180deg)}
+.staff-card-body{border-top:1px solid var(--line);padding:10px 12px 14px;background:#fffdfc}
+.staff-quickfacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.staff-quickfacts>div{min-width:0;padding:9px;border-radius:11px;background:#fff4f1}
+.staff-quickfacts small,.staff-quickfacts b{display:block;overflow-wrap:anywhere}
+.staff-quickfacts small{font-size:10px;color:var(--muted);line-height:1.3}
+.staff-quickfacts b{font-size:13px}
+.staff-subdetails{margin:8px 0;padding:0;border:1px solid var(--line);border-radius:12px;box-shadow:none;background:#fff}
+.staff-subdetails>summary{cursor:pointer;padding:11px 12px;font-size:14px;font-weight:700;color:#92241f}
+.staff-subdetails form{margin:0;padding:10px 12px;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+.staff-salary-box{padding:12px;margin:0;border:0;border-radius:0;box-shadow:none;background:#fff7f4}
+.staff-salary-box>small{display:block;color:var(--muted);font-size:12px}
+.staff-salary-box>strong{display:block;color:#205c39;font-size:24px}
+.staff-salary-box h4{margin:12px 0 4px}
+.staff-salary-box form{margin:0;padding:0;border:0;box-shadow:none}
+.staff-change-list>div{display:grid;gap:2px;padding:9px 2px;border-bottom:1px solid #f1e6e3;font-size:12px}
+.staff-change-list>div span{color:var(--muted)}
+.staff-change-list>div b{font-size:13px}
+.staff-muted{font-size:13px;color:var(--muted)}
+.staff-empty{padding:24px 12px;text-align:center;color:var(--muted);background:#fff8f6;border-radius:12px}
+.staff-empty b{display:block;margin-top:6px;color:var(--ink)}
+@media(max-width:420px){.staff-stats{gap:6px}.staff-stat{display:block;padding:9px 8px}.staff-stat>span{font-size:19px}.staff-stat b{font-size:20px}.staff-stat small{font-size:10px}.staff-card>summary{gap:7px;padding:10px 8px}.staff-avatar{width:38px;height:38px}.staff-card-main b{font-size:14px}.staff-card-side b{font-size:12px}.staff-quickfacts{gap:5px}.staff-quickfacts>div{padding:7px 6px}}
+
 </style>
 </head>
 <body>
