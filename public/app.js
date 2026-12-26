@@ -202,11 +202,13 @@ function download(id){
  const earningEntries=lines.filter(l=>Number(l.value)>0).map(l=>({label:L(l.item)+(l.detail?' · '+l.detail:''),value:Number(l.value)||0}));
  const deductionEntries=lines.filter(l=>Number(l.value)<0).map(l=>({label:L(l.item)+(l.detail?' · '+l.detail:''),value:Math.abs(Number(l.value)||0)}));
  const entries=[{label:L('earnings'),section:true},...earningEntries,{label:L('totalEarnings'),value:earningEntries.reduce((n,x)=>n+x.value,0),total:true},{label:L('deductions'),section:true},...(deductionEntries.length?deductionEntries:[{label:L('noDeductions'),value:0}]),{label:L('totalDeductions'),value:deductionEntries.reduce((n,x)=>n+x.value,0),total:true}];
- const net=lines.reduce((v,x)=>v+(Number(x.value)||0),0);
+ const totalEarned=earningEntries.reduce((n,x)=>n+x.value,0),totalDeductions=deductionEntries.reduce((n,x)=>n+x.value,0),net=totalEarned-totalDeductions;
  const width=1200,pad=72,lineH=48,wrap=(ctx,text,max)=>{const words=String(text??'').split(/\s+/),out=[];let line='';for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>max&&line){out.push(line);line=w}else line=test}if(line)out.push(line);return out};
  const c=document.createElement('canvas'),g=c.getContext('2d');g.font='28px Arial';
  const prepared=entries.map(x=>({label:wrap(g,x.label,760),value:x.value,section:x.section,total:x.total}));
- let height=300+prepared.reduce((v,x)=>v+Math.max(1,x.label.length)*lineH+30,0)+150;
+ const contentStart=235+55+meta.length*42+18+48;
+ const contentHeight=prepared.reduce((v,x)=>v+(x.section?48:Math.max(1,x.label.length)*lineH+52),0);
+ const height=contentStart+contentHeight+150;
  c.width=width;c.height=height;g.fillStyle='#fff';g.fillRect(0,0,width,height);
  g.fillStyle='#c9342e';g.fillRect(0,0,width,170);g.fillStyle='#fff';g.font='bold 64px Arial';g.textAlign='center';g.fillText('KUBU',width/2,78);g.font='bold 34px Arial';g.fillText(lang==='ar'?'قسيمة المرتب':'EMPLOYEE PAYSLIP',width/2,132);
  let y=235;g.textAlign=lang==='ar'?'right':'left';g.direction=lang==='ar'?'rtl':'ltr';g.fillStyle='#321b18';g.font='bold 36px Arial';g.fillText(title,lang==='ar'?width-pad:pad,y);y+=55;g.font='26px Arial';meta.forEach(t=>{g.fillText(t,lang==='ar'?width-pad:pad,y);y+=42});
