@@ -1,5 +1,5 @@
 const sb=supabase.createClient('https://nulhgnhqfkxiksyjiciz.supabase.co','sb_publishable_3B4hjPvAlFf9elO2ArhZwg_h2LY1MEn');
-const T={user:['Username','اسم المستخدم'],pass:['Password','كلمة المرور'],in:['Sign in','تسجيل الدخول'],out:['Sign out','خروج'],bad:['Wrong username or password.','اسم المستخدم أو كلمة المرور غير صحيحة.'],
+const T={dashboard:['Payroll dashboard','لوحة الرواتب'],user:['Username','اسم المستخدم'],pass:['Password','كلمة المرور'],in:['Sign in','تسجيل الدخول'],out:['Sign out','خروج'],bad:['Wrong username or password.','اسم المستخدم أو كلمة المرور غير صحيحة.'],
 annual:['Annual leave','إجازة سنوية'],sick:['Sick leave','إجازة مرضية'],unpaid:['Unpaid leave','إجازة بدون أجر'],late:['Late permission','إذن تأخير'],swap:['Swap day off','تبديل يوم الإجازة'],loan:['Loan','سلفة'],
 Pending:['Waiting','في الانتظار'],Approved:['Approved','تمت الموافقة'],Rejected:['Rejected','مرفوض'],Proposed:['Other date proposed','تم اقتراح موعد آخر'],
 ok:['Approve','موافقة'],no:['Reject','رفض'],prop:['Propose date','اقتراح موعد'],yes:['Accept','قبول'],decl:['Decline','رفض'],
