@@ -1,7 +1,7 @@
 const sb=supabase.createClient('https://nulhgnhqfkxiksyjiciz.supabase.co','sb_publishable_3B4hjPvAlFf9elO2ArhZwg_h2LY1MEn');
 const T={dashboard:['Payroll dashboard','لوحة الرواتب'],user:['Username','اسم المستخدم'],pass:['Password','كلمة المرور'],in:['Sign in','تسجيل الدخول'],out:['Sign out','خروج'],bad:['Wrong username or password.','اسم المستخدم أو كلمة المرور غير صحيحة.'],
 annual:['Annual leave','إجازة سنوية'],sick:['Sick leave','إجازة مرضية'],unpaid:['Unpaid leave','إجازة بدون أجر'],late:['Late permission','إذن تأخير'],swap:['Swap day off','تبديل يوم الإجازة'],loan:['Loan','سلفة'],
-Pending:['Waiting for manager','في انتظار رد المدير'],Approved:['Approved','تمت الموافقة'],Rejected:['Rejected','مرفوض'],Proposed:['Manager suggested a change','المدير اقترح تعديلاً'],
+Pending:['Waiting for manager','في انتظار رد المدير'],Approved:['Approved','تمت الموافقة'],Rejected:['Rejected','مرفوض'],Proposed:['Manager suggested a change','المدير اقترح تعديلاً'],Revoked:['Revoked by manager','تم إلغاء الموافقة من المدير'],
 ok:['Approve','موافقة'],no:['Reject','رفض'],prop:['Propose date','اقتراح موعد'],yes:['Accept','قبول'],decl:['Decline','رفض'],managerNote:['Manager comment (optional)','تعليق المدير (اختياري)'],approvedLoan:['Approved loan amount (EGP)','قيمة السلفة الموافق عليها (جنيه)'],decisionNotice:['A manager has updated your request','قام المدير بتحديث طلبك'],decisionHelp:['Read the decision and any note below.','راجع القرار وأي ملاحظة بالأسفل.'],markRead:['Got it','تم الاطلاع'],managerMessage:['Manager note','ملاحظة المدير'],requestedAmount:['Requested amount','المبلغ المطلوب'],approvedAmount:['Approved amount','المبلغ الموافق عليه'],
 date:['Date','التاريخ'],to:['New day off','يوم الإجازة الجديد'],days:['Days','عدد الأيام'],hours:['Number of hours','عدد الساعات'],amount:['Amount (EGP)','المبلغ (جنيه)'],report:['Medical report photo','صورة التقرير الطبي'],view:['View report','عرض التقرير'],send:['Send','إرسال'],done:['Done','تم'],none:['Nothing yet.','لا يوجد بعد.'],
 home:['Requests','الطلبات'],pay:['Payslips','المرتبات'],staff:['Staff','الموظفين'],reports:['Reports','التقارير'],account:['Account','الحساب'],
@@ -95,6 +95,7 @@ function reqCard(r){
   if(!['loan','swap'].includes(r.type))act+=`<form class="request-proposal" data-f="propose" data-id="${r.id}"><b>${r.type==='annual'?(ar?'اقتراح إجازة سنوية بديلة':'Suggest alternative annual leave'):''}</b>${inp('date',r.type==='annual'?(ar?'تاريخ بداية الإجازة المقترح':'Proposed leave start date'):'date','date','','required')}${r.type==='late'?'':inp('n',r.type==='annual'?(ar?'عدد أيام الإجازة المقترح':'Proposed leave days'):'days','number',r.amount,`min="1" max="${r.type==='annual'?Number(r.amount):''}" required`)}<label>${L('managerNote')}<textarea name="comment" maxlength="1000" rows="2"></textarea></label><button>${r.type==='annual'?(ar?'إرسال اقتراح الإجازة':'Send leave proposal'):L('prop')}</button></form>`;
  }
  if(mine&&r.status==='Proposed')act=btn('reply','yes',r.id,1)+btn('reply','decl',r.id,0);
+ if(me.is_manager&&!mine&&r.type==='loan'&&r.status==='Approved')act+=btn('revoke','revokeLoan',r.id);
  const statusClass=String(r.status||'').toLowerCase(),typeIcons={annual:'🌴',sick:'🩺',unpaid:'📅',late:'⏰',swap:'🔄',loan:'💰'};
  const dateLine=r.to_date?'<bdi>'+r.start_date+'</bdi> → <bdi>'+r.to_date+'</bdi>':'<bdi>'+r.start_date+'</bdi>';
  const amountLine=r.type==='loan'?`💵 ${L('requestedAmount')}: ${Number(r.amount||0).toLocaleString()} EGP${r.status==='Approved'&&r.new_amount!=null?` · ${L('approvedAmount')}: ${Number(r.new_amount).toLocaleString()} EGP`:''}`:(r.type==='swap'?'':(ar?'الكمية':'Amount')+': '+r.amount);
@@ -342,6 +343,7 @@ async function run(fn){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const {a,id,x}=b.dataset;
+ if(a==='revoke'&&!confirm(lang==='ar'?'هل أنت متأكد من إلغاء الموافقة على هذه السلفة؟':'Revoke approval for this loan request?'))return;
  if(a==='lang'){lang=lang==='ar'?'en':'ar';localStorage.lang=lang;return render()}
  if(a==='selectEmployee'){pUser=id;return run(async()=>{})}
  if(a==='staffFilter'){staffStatus=x;return render()}
@@ -353,6 +355,7 @@ document.addEventListener('click',e=>{
   if(a==='out'){await sb.auth.signOut();tab='home'}
   if(a==='decide'){const form=b.closest('form[data-f=decision]'),comment=form?.elements.comment?.value||'',amount=form?.elements.approved_amount?.value;await q(sb.rpc('decide_request',{p_id:+id,p_status:x,p_new_date:null,p_new_amount:amount?Number(amount):null,p_comment:comment}));}
   if(a==='seen')await q(sb.rpc('mark_request_seen',{p_id:+id}));
+  if(a==='revoke')await q(sb.rpc('revoke_loan_request',{p_id:+id,p_comment:prompt(lang==='ar'?'سبب إلغاء الموافقة (اختياري)':'Reason for revoking approval (optional)')||null}));
   if(a==='reply')await q(sb.rpc('reply_request',{p_id:+id,p_accept:x==='1'}));
   if(a==='ack')await q(sb.rpc('ack_off_notice'));
   if(a==='del')await q(sb.from('adjustments').delete().eq('id',id));
