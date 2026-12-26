@@ -50,9 +50,10 @@ function reqCard(r){
 }
 const list=a=>a.map(reqCard).join('')||`<p>${L('none')}</p>`;
 function employeePanel(){
+ const fixedManager=me.username==='ahmed.sabry';
  const y=today().slice(0,4),sum=(t,p,f=()=>1)=>D.reqs.filter(r=>r.user_id===me.id&&r.type===t&&r.status!=='Rejected'&&r.start_date.startsWith(p)&&f(r)).reduce((s,r)=>s+ +r.amount,0),before=k=>String(me.used_before_year)===y?+me[k]:0;
  return `${me.off_notice?`<section>🔔 ${L('newOff')}<br>${btn('ack','done')}</section>`:''}<section>${L('off')}: <b>${dayName(me.off_day)}</b><br>${L('left')}: <b>${me.annual_days-before('annual_used_before')-sum('annual',y)}</b><br>${L('sickLeft')}: <b>${Math.max(0,5-before('sick_used_before')-sum('sick',y,r=>r.report_path))}</b><br>${L('lateLeft')}: <b>${4-sum('late',today().slice(0,7))}</b></section>
- <form data-f="ask">${sel('type',['annual','sick','unpaid','late','swap','loan'].map(k=>[k,L(k)]),'annual')}
+ <form data-f="ask">${sel('type',['annual','sick','unpaid','late','swap',...(fixedManager?[]:['loan'])].map(k=>[k,L(k)]),'annual')}
  <div data-for="annual sick unpaid late swap">${inp('date','date','date','','required')}</div><div data-for="annual sick unpaid">${inp('days','days','number',1,'min="1" required')}</div><div data-for="late">${inp('hours','hours','number',1,'min="0.5" max="1" step="0.5" required')}</div><div data-for="swap">${inp('to','to','date','','required')}</div><div data-for="loan">${inp('money','amount','number','','min="1" max="2000" required')}</div><div data-for="sick">${inp('file','report','file','','accept="image/*"')}</div><button>${L('send')}</button></form>${list(D.reqs.filter(r=>r.user_id===me.id))}`;
 }
 function home(){
@@ -63,9 +64,10 @@ function pay(){
  const people=me.is_manager?staff():[me];
  return `<input type="month" data-c="month" value="${month}">`+people.map(p=>{
   const lines=slips[p.id]||[],c=D.closed.find(c=>c.user_id===p.id&&c.month.startsWith(month)),net=lines.reduce((s,l)=>s+ +l.value,0);
-  const adj=D.adj.filter(a=>a.user_id===p.id&&a.date.startsWith(month));
+  const fixedManager=p.username==='ahmed.sabry';
+  const adj=fixedManager?[]:D.adj.filter(a=>a.user_id===p.id&&a.date.startsWith(month));
   return `<section><b>${esc(p.full_name)}</b> · ${L('payDay')}: ${p.pay_day}<br>${lines.map(l=>`${L(l.item)} ${esc(l.detail)}: <bdi dir="ltr">${l.value}</bdi>`).join('<br>')}<br><b>${L('net')}: <bdi dir="ltr">${net}</bdi></b><br>${c?L(c.paid_at?'isPaid':'closed')+'<br>':''}${btn('dl','dl',p.id)}
-  ${!me.is_manager?'':c?(c.paid_at?'':btn('month','paid',p.id,'mark_paid')+btn('month','reopen',p.id,'reopen_month')):`${btn('month','close',p.id,'close_month')}${adj.map(a=>`<div>${L(a.kind)} ${a.amount}: ${esc(a.reason)} ${btn('del','del',a.id)}</div>`).join('')}<form data-f="adjust" data-id="${p.id}">${sel('kind',['bonus','deduction','delay','overtime','paid_salary'].map(k=>[k,L(k)]))}${inp('date','date','date',today(),'required')}${inp('amount','amount','number','','min="1" required')}${inp('reason','reason','text','','required')}<button>${L('add')}</button></form>`}</section>`}).join('');
+  ${!me.is_manager?'':c?(c.paid_at?'':btn('month','paid',p.id,'mark_paid')+btn('month','reopen',p.id,'reopen_month')):`${btn('month','close',p.id,'close_month')}${fixedManager?'<p>Fixed monthly salary only. Variable payroll adjustments are disabled for this account.</p>':adj.map(a=>`<div>${L(a.kind)} ${a.amount}: ${esc(a.reason)} ${btn('del','del',a.id)}</div>`).join('')+(fixedManager?'':`<form data-f="adjust" data-id="${p.id}">${sel('kind',['bonus','deduction','delay','overtime','paid_salary'].map(k=>[k,L(k)]))}${inp('date','date','date',today(),'required')}${inp('amount','amount','number','','min="1" required')}${inp('reason','reason','text','','required')}<button>${L('add')}</button></form>`)}`}</section>`}).join('');
 }
 function staffTab(){return staff().map(p=>`<details><summary><b>${esc(p.full_name)}</b> · ${esc(p.job_title||'')} (${esc(p.username)})</summary><form data-f="staff" data-id="${p.id}">${inp('full_name','name','text',p.full_name,'required')}${inp('job_title','job_title','text',p.job_title||'')}${[['salary','salary'],['annual_days','allow'],['annual_used_before','usedA'],['sick_used_before','usedS'],['pay_day','payDay']].map(([k,l])=>inp(k,l,'number',p[k],'min="0" required')).join('')}<label>${L('off')}${sel('off_day',[0,1,2,3,4,5,6].map(i=>[i,dayName(i)]),p.off_day)}</label><label>${L('active')}${sel('active',[[true,'✓'],[false,'✗']],p.active)}</label><button>${L('save')}</button></form></details>`).join('')}
 function reports(){
@@ -134,7 +136,7 @@ document.addEventListener('submit',e=>{
   if(f==='ask'){const path=v.file&&v.file.size?await upload(v.file):null;
    await q(sb.rpc('submit_request',{p_type:v.type,p_date:v.date||today(),p_amount:+(v.type==='late'?v.hours:v.type==='loan'?v.money:v.type==='swap'?1:v.days),p_to:v.to||null,p_report:path}))}
   if(f==='propose')await q(sb.rpc('decide_request',{p_id:+id,p_status:'Proposed',p_new_date:v.date,p_new_amount:v.n?+v.n:null}));
-  if(f==='adjust')await q(sb.from('adjustments').insert({user_id:id,...v,amount:+v.amount}));
+  if(f==='adjust'){if(D.people.find(p=>p.id===id)?.username==='ahmed.sabry')throw new Error('Ahmed Sabry is fixed-salary only; variable payroll adjustments are disabled.');await q(sb.from('adjustments').insert({user_id:id,...v,amount:+v.amount}));}
   if(f==='staff'){const old=person(id),year=+today().slice(0,4),reset=+old.used_before_year!==year;await q(sb.from('profiles').update({...v,active:v.active==='true',annual_used_before:reset?0:+v.annual_used_before,sick_used_before:reset?0:+v.sick_used_before,used_before_year:year,off_notice:+v.off_day!==old.off_day||old.off_notice}).eq('id',id).select().single())}
   if(f==='password')await q(sb.auth.updateUser({password:v.pw}));
   return 'done';
