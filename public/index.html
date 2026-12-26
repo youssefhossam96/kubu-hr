@@ -81,6 +81,30 @@ label{display:block;font-weight:700;margin:10px 0;color:var(--ink)}
 .empty-history b{color:var(--ink);font-size:18px}
 .empty-history p{margin:5px 0 0;font-size:15px}
 .history-footer{text-align:center;font-size:14px;margin:18px 0}
+
+/* Manager payroll workspace: clear hierarchy, leave balances and quick actions */
+.pay-toolbar{display:flex;justify-content:space-between;align-items:end;gap:12px;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:16px;margin:12px 0 18px}
+.pay-toolbar label{flex:1;margin:0}.pay-legend{font-size:14px;color:var(--muted);padding:10px 0}
+.pay-employee-card{padding:0;overflow:hidden;border:1px solid #ebc9c3}
+.pay-employee-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:#fff4f1;border-bottom:1px solid var(--line)}
+.pay-employee-head h2{font-size:22px;line-height:1.25;margin:0}.pay-employee-head small{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.pay-status{font-size:13px;font-weight:700;border-radius:30px;padding:5px 10px;background:#e8f5ec;color:#21643a;white-space:nowrap}.pay-status.open{background:#fff0d9;color:#84510d}
+.pay-balance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;padding:14px 14px 4px}
+.pay-stat{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:12px 10px;border:1px solid var(--line);border-radius:14px;background:#fff}
+.pay-stat>span{font-size:23px}.pay-stat small,.pay-stat strong,.pay-stat em{display:block}
+.pay-stat small{font-size:12px;line-height:1.35;color:var(--muted);font-weight:700}.pay-stat strong{font-size:20px;line-height:1.35;margin:3px 0;overflow-wrap:anywhere}.pay-stat em{font-size:11px;line-height:1.3;color:var(--muted);font-style:normal}
+.pay-payslip{margin:12px 14px;border:1px solid var(--line);border-radius:14px;padding:0;box-shadow:none}
+.pay-payslip summary{cursor:pointer;padding:13px 14px;font-weight:700;background:#fff9f7;border-radius:14px}
+.pay-lines{padding:4px 14px}.pay-line{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 0;border-bottom:1px solid #f4e8e5;font-size:15px}.pay-line span{flex:1;color:#614b47}.pay-line b{white-space:nowrap}
+.pay-net{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px;background:#eaf6ed;color:#185c34}.pay-net span{font-weight:700}.pay-net strong{font-size:24px;white-space:nowrap}
+.pay-empty{color:var(--muted);font-size:14px;margin:8px 0}
+.pay-actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 14px}.pay-actions button{margin:0}
+.pay-adjustments{border-top:1px solid var(--line);padding:12px 16px 4px}.pay-adjustments h3{font-size:17px;margin:0 0 8px}
+.pay-adjust-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #f4e8e5}.pay-adjust-row>div{min-width:0}.pay-adjust-row b,.pay-adjust-row small{display:block}.pay-adjust-row b{font-size:15px}.pay-adjust-row small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.pay-adjust-row button{flex:none;margin:0;padding:5px 10px;min-height:38px;font-size:14px}
+.pay-add{margin:10px 14px 16px;padding:0;border:1px solid var(--line);border-radius:14px;box-shadow:none}.pay-add summary{cursor:pointer;padding:13px 14px;font-weight:700;color:#9f211d}.pay-add form{margin:0;border:0;border-top:1px solid var(--line);box-shadow:none;border-radius:0;padding:14px}
+.pay-info{padding:0 16px 12px;color:var(--muted);font-size:14px}
+@media(max-width:520px){.pay-toolbar{display:block}.pay-legend{padding:4px 0}.pay-balance-grid{grid-template-columns:1fr;gap:7px}.pay-stat{align-items:center}.pay-stat strong{font-size:21px}.pay-employee-head{align-items:flex-start}.pay-line{font-size:14px}.pay-net strong{font-size:22px}}
 @media(max-width:520px){.history-toolbar{grid-template-columns:1fr}.history-toolbar label{width:100%}.take-home{align-items:flex-start;flex-direction:column}.take-home strong{font-size:28px}.payslip-line{align-items:flex-start;flex-direction:column;gap:2px}.payslip-line b{font-size:19px}nav{grid-template-columns:repeat(3,1fr)}}
 
 </style>
