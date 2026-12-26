@@ -53,7 +53,7 @@ test('historical archive remains read-only in the UI', () => {
 
 test('money detail renderer explains disciplinary deductions in both languages', async () => {
   const context = makeContext();
-  const detail = context.moneyDetail('deduction', '26 Dec 2026 · Gg · 1 day(s)');
+  const detail = context.__moneyDetail('deduction', '26 Dec 2026 · Gg · 1 day(s)');
   assert.match(detail, /Date:/);
   assert.match(detail, /Reason: Gg/);
   assert.match(detail, /Deduction duration: 1 day\(s\)/);
