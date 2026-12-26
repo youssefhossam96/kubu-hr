@@ -57,7 +57,7 @@ function employeePanel(){
  <div data-for="annual sick unpaid late swap">${inp('date','date','date','','required')}</div><div data-for="annual sick unpaid">${inp('days','days','number',1,'min="1" required')}</div><div data-for="late">${inp('hours','hours','number',1,'min="0.5" max="1" step="0.5" required')}</div><div data-for="swap">${inp('to','to','date','','required')}</div><div data-for="loan">${inp('money','amount','number','','min="1" max="2000" required')}</div><div data-for="sick">${inp('file','report','file','','accept="image/*"')}</div><button>${L('send')}</button></form>${list(D.reqs.filter(r=>r.user_id===me.id))}`;
 }
 function home(){
- if(me.is_manager){const w=D.reqs.filter(r=>r.status==='Pending');return `<h2>🔔 ${L('Pending')}: ${w.length}</h2>${list(w)}<h2>${L('home')}</h2>${list(D.reqs.filter(r=>r.status!=='Pending').slice(0,40))}${me.payroll_eligible?`<h2>My employee account</h2>${employeePanel()}`:''}`}
+ if(me.is_manager){const w=D.reqs.filter(r=>r.status==='Pending');return `<h2>🔔 ${L('Pending')}: ${w.length}</h2>${list(w)}<h2>${L('home')}</h2>${list(D.reqs.filter(r=>r.status!=='Pending').slice(0,40))}`}
  return employeePanel();
 }
 function pay(){
