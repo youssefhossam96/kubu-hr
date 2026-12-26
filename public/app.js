@@ -53,7 +53,7 @@ const say=k=>{
  if(messageTimer){clearTimeout(messageTimer);messageTimer=null;}
  const message=k?L(k):'';
  el.textContent=message;
- const success=message==='Done'||message===L('staffCreateSuccess')||message===L('staffTerminateSuccess')||message===L('staffReactivateSuccess')||message===L('roleSaved');
+ const success=k==='done'||message==='Done'||message===L('staffCreateSuccess')||message===L('staffTerminateSuccess')||message===L('staffReactivateSuccess')||message===L('roleSaved');
  el.dataset.state=!message?'':(success?'success':'info');
  el.classList.toggle('visible',!!message);
  if(message)messageTimer=setTimeout(()=>{el.textContent='';el.dataset.state='';el.classList.remove('visible');messageTimer=null},success?3600:6500);
