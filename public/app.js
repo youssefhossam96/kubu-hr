@@ -10,7 +10,7 @@ base:['Base salary','المرتب الأساسي'],extraSick:['Extra sick days',
 reason:['Reason','السبب'],add:['Add','إضافة'],del:['Delete','حذف'],close:['Close month','إغلاق الشهر'],reopen:['Reopen','إعادة فتح'],paid:['Mark as paid','تسجيل الصرف'],isPaid:['Paid','تم الصرف'],closed:['Closed','مغلق'],dl:['Download','تحميل'],sure:['Are you sure?','هل أنت متأكد؟'],
 name:['Full name','الاسم بالكامل'],salary:['Monthly salary (EGP)','المرتب الشهري'],allow:['Annual leave days','أيام الإجازة السنوية'],usedA:['Annual days already used this year','أيام سنوية مستخدمة هذا العام'],usedS:['Sick days already used this year','أيام مرضية مستخدمة هذا العام'],payDay:['Payment day','يوم الصرف'],active:['Active','نشط'],save:['Save','حفظ'],
 day:['Daily','يومي'],week:['Weekly','أسبوعي'],month:['Monthly','شهري'],year:['Yearly','سنوي'],
-newPass:['New password (8+ characters)','كلمة مرور جديدة (8 أحرف على الأقل)'],change:['Change password','تغيير كلمة المرور'],backup:['Download backup','تحميل نسخة احتياطية'],history:['Change history','سجل التغييرات'],histTab:['History','السجل التاريخي'],readOnly:['Read only','للعرض فقط'],takeHome:['Take-home pay','صافي المبلغ المستحق'],noPayslip:['No payslip for this month','لا توجد قسيمة مرتب لهذا الشهر'],noPayslipHelp:['Choose another month to view an available payslip.','اختر شهراً آخر لعرض قسيمة مرتب متاحة.'],records:['records','سجلات'],archived:['Archived','مؤرشف'],monthlySnapshotHelp:['Monthly record archived from the original workbook. Raw spreadsheet data is hidden for clarity.','سجل شهري محفوظ من ملف الإكسل الأصلي. تم إخفاء البيانات الخام لتسهيل القراءة.'],sourceRow:['Workbook row','رقم الصف في الملف'],startDate:['Start date','تاريخ بداية العمل'],endDate:['End date','تاريخ نهاية العمل'],startSalary:['Starting salary','المرتب عند التعيين'],record:['Record','سجل'],employee:['Employee','الموظف'],selectMonth:['Select month','اختر الشهر'],dailyHistory:['Daily history','السجل اليومي'],monthlyHistory:['Monthly history','السجل الشهري'],employmentHistory:['Employment history','السجل الوظيفي'],noHistory:['No historical records for this selection.','لا توجد سجلات تاريخية لهذا الاختيار.'],historicalPayslip:['Historical payslip','قسيمة المرتب السابقة'],historicalOnly:['Archived workbook data (read-only)','بيانات مؤرشفة من ملف الإكسل (للقراءة فقط)'],
+newPass:['New password (8+ characters)','كلمة مرور جديدة (8 أحرف على الأقل)'],change:['Change password','تغيير كلمة المرور'],backup:['Download backup','تحميل نسخة احتياطية'],history:['Change history','سجل التغييرات'],histTab:['History','السجل التاريخي'],hourlyRate:['Hourly rate (EGP)','سعر الساعة (جنيه)'],calculatedTotal:['Calculated overtime amount','قيمة الإضافي المحسوبة'],bonusPaidAlready:['Has this bonus already been paid?','هل تم صرف هذه المكافأة بالفعل؟'],notPaid:['No — add it to this payslip','لا — تُضاف إلى قسيمة المرتب'],paidAlready:['Yes — already paid, do not add again','نعم — تم صرفها، لا تُضاف مرة أخرى'],readOnly:['Read only','للعرض فقط'],takeHome:['Take-home pay','صافي المبلغ المستحق'],noPayslip:['No payslip for this month','لا توجد قسيمة مرتب لهذا الشهر'],noPayslipHelp:['Choose another month to view an available payslip.','اختر شهراً آخر لعرض قسيمة مرتب متاحة.'],records:['records','سجلات'],archived:['Archived','مؤرشف'],monthlySnapshotHelp:['Monthly record archived from the original workbook. Raw spreadsheet data is hidden for clarity.','سجل شهري محفوظ من ملف الإكسل الأصلي. تم إخفاء البيانات الخام لتسهيل القراءة.'],sourceRow:['Workbook row','رقم الصف في الملف'],startDate:['Start date','تاريخ بداية العمل'],endDate:['End date','تاريخ نهاية العمل'],startSalary:['Starting salary','المرتب عند التعيين'],record:['Record','سجل'],employee:['Employee','الموظف'],selectMonth:['Select month','اختر الشهر'],dailyHistory:['Daily history','السجل اليومي'],monthlyHistory:['Monthly history','السجل الشهري'],employmentHistory:['Employment history','السجل الوظيفي'],noHistory:['No historical records for this selection.','لا توجد سجلات تاريخية لهذا الاختيار.'],historicalPayslip:['Historical payslip','قسيمة المرتب السابقة'],historicalOnly:['Archived workbook data (read-only)','بيانات مؤرشفة من ملف الإكسل (للقراءة فقط)'],
 noLate:['Late hours limit is 4 per month.','الحد 4 ساعات تأخير في الشهر.'],noLoan:['Loan limit is 2,000 per month.','حد السلفة 2000 في الشهر.'],noAnnual:['Not enough annual leave.','الرصيد لا يكفي.'],badSwap:['Pick your day off, at least 2 days ahead.','اختر يوم إجازتك قبلها بيومين على الأقل.'],monthClosed:['That month is closed.','هذا الشهر مغلق.'],pendingRequests:['Decide this month\'s requests first.','راجع طلبات الشهر أولاً.'],futureMonth:['That month has not started.','الشهر لم يبدأ بعد.'],cannotReopen:['Already paid, cannot reopen.','تم الصرف ولا يمكن الفتح.'],inactive:['Account is disabled.','الحساب موقوف.']};
 let lang=localStorage.lang||'en',me,tab='home',D={},month,rp={p:'month'},slips={},hUser='',hMonth='';
 const L=k=>T[k]?T[k][lang==='ar'?1:0]:k;
@@ -73,7 +73,7 @@ function pay(){
   const fixedManager=p.username==='ahmed.sabry';
   const adj=fixedManager?[]:D.adj.filter(a=>a.user_id===p.id&&a.date.startsWith(month));
   return `<section><b>${esc(p.full_name)}</b> · ${L('payDay')}: ${p.pay_day}<br>${lines.map(l=>`${L(l.item)} ${esc(l.detail)}: <bdi dir="ltr">${l.value}</bdi>`).join('<br>')}<br><b>${L('net')}: <bdi dir="ltr">${net}</bdi></b><br>${c?L(c.paid_at?'isPaid':'closed')+'<br>':''}${btn('dl','dl',p.id)}
-  ${!me.is_manager?'':c?(c.paid_at?'':btn('month','paid',p.id,'mark_paid')+btn('month','reopen',p.id,'reopen_month')):`${btn('month','close',p.id,'close_month')}${fixedManager?'<p>Fixed monthly salary only. Variable payroll adjustments are disabled for this account.</p>':adj.map(a=>`<div>${L(a.kind)} ${a.amount}: ${esc(a.reason)} ${btn('del','del',a.id)}</div>`).join('')+(fixedManager?'':`<form data-f="adjust" data-id="${p.id}">${sel('kind',['bonus','deduction','delay','overtime','paid_salary'].map(k=>[k,L(k)]))}${inp('date','date','date',today(),'required')}${inp('amount','amount','number','','min="1" required')}${inp('reason','reason','text','','required')}<button>${L('add')}</button></form>`)}`}</section>`}).join('');
+  ${!me.is_manager?'':c?(c.paid_at?'':btn('month','paid',p.id,'mark_paid')+btn('month','reopen',p.id,'reopen_month')):`${btn('month','close',p.id,'close_month')}${fixedManager?'<p>Fixed monthly salary only. Variable payroll adjustments are disabled for this account.</p>':adj.map(a=>`<div>${L(a.kind)} ${a.amount}: ${esc(a.reason)}${a.kind==='bonus'&&a.paid_already?' · '+L('paidAlready'):''}${a.kind==='overtime'&&a.hours?' · '+a.hours+' h × '+a.hourly_rate+' EGP/h':''} ${btn('del','del',a.id)}</div>`).join('')+(fixedManager?'':`<form data-f="adjust" data-id="${p.id}">${sel('kind',['bonus','deduction','delay','overtime','paid_salary'].map(k=>[k,L(k)]))}${inp('date','date','date',today(),'required')}<div data-adjust-for="overtime" hidden>${inp('hours','hours','number','','min="0.25" step="0.25"')} ${inp('hourly_rate','hourlyRate','number','75','min="0.01" step="0.01"')}<p>${L('calculatedTotal')}: <b data-overtime-total>0 EGP</b></p></div><div data-adjust-for="bonus" hidden><label>${L('bonusPaidAlready')}${sel('paid_already',[[false,L('notPaid')],[true,L('paidAlready')]],false)}</label></div><div data-adjust-for="other">${inp('amount','amount','number','','min="1"')}</div>${inp('reason','reason','text','','required')}<button>${L('add')}</button></form>`)}`}</section>`}).join('');
 }
 function staffTab(){return staff().map(p=>`<details><summary><b>${esc(p.full_name)}</b> · ${esc(p.job_title||'')} (${esc(p.username)})</summary><form data-f="staff" data-id="${p.id}">${inp('full_name','name','text',p.full_name,'required')}${inp('job_title','job_title','text',p.job_title||'')}${[['salary','salary'],['annual_days','allow'],['annual_used_before','usedA'],['sick_used_before','usedS'],['pay_day','payDay']].map(([k,l])=>inp(k,l,'number',p[k],'min="0" required')).join('')}<label>${L('off')}${sel('off_day',[0,1,2,3,4,5,6].map(i=>[i,dayName(i)]),p.off_day)}</label><label>${L('active')}${sel('active',[[true,'✓'],[false,'✗']],p.active)}</label><button>${L('save')}</button></form></details>`).join('')}
 function historyTab(){
@@ -117,6 +117,16 @@ function account(){
  return `<form data-f="password">${inp('pw','newPass','password','','minlength="8" required')}<button>${L('change')}</button></form>`+(me.is_manager?`${btn('backup','backup')}<h2>${L('history')}</h2>`+(D.log||[]).map(l=>{const n=l.new_row||l.old_row,o=l.old_row||{};const diff=Object.keys(n).filter(k=>String(n[k])!==String(o[k])).map(k=>`${k}: ${l.old_row&&l.new_row?o[k]+' → ':''}${n[k]}`).filter(s=>!/(^|_)id:|lines|_by|_at/.test(s));return `<section><bdi dir="ltr">${l.done_at.slice(0,16).replace('T',' ')} UTC · ${esc(person(l.done_by).full_name)} · ${l.table_name} ${l.action} · ${esc(person(n.user_id||n.id).full_name)}<br>${esc(diff.join(', '))}</bdi></section>`}).join(''):'');
 }
 function fields(){const f=document.querySelector('[data-f=ask]');if(!f)return;const t=f.type.value;f.querySelectorAll('[data-for]').forEach(e=>{const on=e.dataset.for.split(' ').includes(t);e.hidden=!on;e.querySelector('input').disabled=!on})}
+function adjustFields(form){
+ const kind=form.elements.kind.value;
+ form.querySelectorAll('[data-adjust-for]').forEach(el=>{
+  const key=el.dataset.adjustFor,show=key==='other'?!['overtime','bonus'].includes(kind):key===kind;
+  el.hidden=!show;el.querySelectorAll('input,select').forEach(i=>i.disabled=!show);
+ });
+ const hours=Number(form.elements.hours?.value)||0,rate=Number(form.elements.hourly_rate?.value)||0;
+ const out=form.querySelector('[data-overtime-total]');
+ if(out)out.textContent=(hours*rate).toLocaleString(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2})+' EGP';
+}
 function render(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
  const sw=`<button type="button" data-a="lang">${lang==='ar'?'English':'العربية'}</button>`;
@@ -124,6 +134,7 @@ function render(){
  const tabs=me.is_manager?['home','pay','staff','history','reports','account']:['home','pay','history','account'];
  $('app').innerHTML=sw+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t==='history'?'histTab':t)}</button>`).join('')}</nav>`+({home,pay,staff:staffTab,history:historyTab,reports,account})[tab]();
  fields();
+ const af=document.querySelector('form[data-f=adjust]');if(af)adjustFields(af);
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 function download(id){
@@ -171,7 +182,12 @@ document.addEventListener('submit',e=>{
   if(f==='ask'){const path=v.file&&v.file.size?await upload(v.file):null;
    await q(sb.rpc('submit_request',{p_type:v.type,p_date:v.date||today(),p_amount:+(v.type==='late'?v.hours:v.type==='loan'?v.money:v.type==='swap'?1:v.days),p_to:v.to||null,p_report:path}))}
   if(f==='propose')await q(sb.rpc('decide_request',{p_id:+id,p_status:'Proposed',p_new_date:v.date,p_new_amount:v.n?+v.n:null}));
-  if(f==='adjust'){if(D.people.find(p=>p.id===id)?.username==='ahmed.sabry')throw new Error('Ahmed Sabry is fixed-salary only; variable payroll adjustments are disabled.');await q(sb.from('adjustments').insert({user_id:id,...v,amount:+v.amount}));}
+  if(f==='adjust'){
+   if(D.people.find(p=>p.id===id)?.username==='ahmed.sabry')throw new Error('Ahmed Sabry is fixed-salary only; variable payroll adjustments are disabled.');
+   const kind=v.kind,overtime=kind==='overtime',amount=overtime?(Number(v.hours)*Number(v.hourly_rate)):Number(v.amount);
+   if(!Number.isFinite(amount)||amount<=0)throw new Error(overtime?'Enter valid hours and hourly rate.':'Enter a valid amount.');
+   await q(sb.from('adjustments').insert({user_id:id,date:v.date,kind,amount,reason:v.reason||(overtime?'Overtime':'Bonus'),hours:overtime?Number(v.hours):null,hourly_rate:overtime?Number(v.hourly_rate):null,paid_already:kind==='bonus'&&v.paid_already==='true'}));
+  }
   if(f==='staff'){const old=person(id),year=+today().slice(0,4),reset=+old.used_before_year!==year;await q(sb.from('profiles').update({...v,active:v.active==='true',annual_used_before:reset?0:+v.annual_used_before,sick_used_before:reset?0:+v.sick_used_before,used_before_year:year,off_notice:+v.off_day!==old.off_day||old.off_notice}).eq('id',id).select().single())}
   if(f==='password')await q(sb.auth.updateUser({password:v.pw}));
   return 'done';
@@ -180,6 +196,7 @@ document.addEventListener('submit',e=>{
 function handleControlChange(e){
  const el=e.target.closest&&e.target.closest('[data-c]');const c=el?.dataset.c||e.target.name;
  if(e.target.name==='type')return fields();
+ if(e.target.name==='kind'){const f=e.target.closest('form[data-f=adjust]');if(f)adjustFields(f);return;}
  // Form dropdowns (staff settings and payroll adjustment type) must retain
  // their current form values; rerendering here would destroy the open form.
  if(e.target.closest&&e.target.closest('form'))return;
@@ -191,4 +208,5 @@ function handleControlChange(e){
  rp[c]=value;render();
 }
 document.addEventListener('change',handleControlChange,true);
+document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('form[data-f=adjust]');if(f&&(e.target.name==='hours'||e.target.name==='hourly_rate'))adjustFields(f)});
 load().catch(e=>{render();say(e.message)});
