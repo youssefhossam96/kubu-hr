@@ -13,7 +13,7 @@ Private source repository for the KUBU HR application.
 
 ## Cloudflare deployment
 
-This repository is connected to the existing Cloudflare Worker `kubustaff`.
+This repository is connected to the existing Cloudflare Worker `kubu-hr`.
 
 - Production branch: `main`
 - Root directory: `/`
