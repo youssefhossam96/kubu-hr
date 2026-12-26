@@ -95,7 +95,7 @@ function reqCard(r){
   if(!['loan','swap'].includes(r.type))act+=`<form class="request-proposal" data-f="propose" data-id="${r.id}"><b>${r.type==='annual'?(ar?'اقتراح إجازة سنوية بديلة':'Suggest alternative annual leave'):''}</b>${inp('date',r.type==='annual'?(ar?'تاريخ بداية الإجازة المقترح':'Proposed leave start date'):'date','date','','required')}${r.type==='late'?'':inp('n',r.type==='annual'?(ar?'عدد أيام الإجازة المقترح':'Proposed leave days'):'days','number',r.amount,`min="1" max="${r.type==='annual'?Number(r.amount):''}" required`)}<label>${L('managerNote')}<textarea name="comment" maxlength="1000" rows="2"></textarea></label><button>${r.type==='annual'?(ar?'إرسال اقتراح الإجازة':'Send leave proposal'):L('prop')}</button></form>`;
  }
  if(mine&&r.status==='Proposed')act=btn('reply','yes',r.id,1)+btn('reply','decl',r.id,0);
- if(me.is_manager&&!mine&&r.status==='Approved'&&['loan','annual'].includes(r.type))act+=btn('cancelRequest','cancelRequest',r.id);
+
  if(me.is_manager&&!mine&&['loan','annual'].includes(r.type)&&r.status==='Approved')act+=btn('cancelApproved','cancelRequest',r.id);
  const statusClass=String(r.status||'').toLowerCase(),typeIcons={annual:'🌴',sick:'🩺',unpaid:'📅',late:'⏰',swap:'🔄',loan:'💰'};
  const dateLine=r.to_date?'<bdi>'+r.start_date+'</bdi> → <bdi>'+r.to_date+'</bdi>':'<bdi>'+r.start_date+'</bdi>';
@@ -349,14 +349,14 @@ document.addEventListener('click',e=>{
  if(a==='dl')return download(id);
  if(a==='report'){const w=open();return q(sb.storage.from('reports').createSignedUrl(D.reqs.find(r=>r.id==id).report_path,60)).then(d=>w.location=d.signedUrl).catch(e=>say(e.message))}
  if((a==='del'||a==='month')&&!confirm(L('sure')))return;
- if(a==='cancelRequest'&&!confirm(L('cancelConfirm')))return;
+
  run(async()=>{
   if(a==='tab')tab=x;
   if(a==='requestView')requestView=x;
   if(a==='out'){await sb.auth.signOut();tab='home'}
   if(a==='decide'){const form=b.closest('form[data-f=decision]'),comment=form?.elements.comment?.value||'',amount=form?.elements.approved_amount?.value;await q(sb.rpc('decide_request',{p_id:+id,p_status:x,p_new_date:null,p_new_amount:amount?Number(amount):null,p_comment:comment}));}
   if(a==='seen')await q(sb.rpc('mark_request_seen',{p_id:+id}));
-  if(a==='cancelRequest')await q(sb.rpc('cancel_approved_request',{p_id:+id,p_comment:''}));
+
   if(a==='cancelApproved'){if(!confirm(L('cancelConfirm')))return;const comment=prompt(lang==='ar'?'سبب الإلغاء (اختياري)':'Cancellation reason (optional)')||null;await q(sb.rpc('cancel_approved_request',{p_id:+id,p_comment:comment}));}
   if(a==='reply')await q(sb.rpc('reply_request',{p_id:+id,p_accept:x==='1'}));
   if(a==='ack')await q(sb.rpc('ack_off_notice'));
