@@ -177,11 +177,16 @@ document.addEventListener('submit',e=>{
   return 'done';
  });
 });
-document.addEventListener('change',e=>{
- const c=e.target.dataset.c;if(e.target.name==='type')return fields();if(!c||!e.target.value)return;
- if(c==='month'){month=e.target.value;return run(async()=>{})}
- if(c==='hMonth'){hMonth=e.target.value;return run(async()=>{})}
- if(c==='hUser'){hUser=e.target.value;hMonth='';return run(async()=>{})}
- rp[c]=e.target.value;render();
-});
+function handleControlChange(e){
+ const el=e.target.closest&&e.target.closest('[data-c]');const c=el?.dataset.c||e.target.name;
+ if(e.target.name==='type')return fields();
+ if(!c)return;
+ const value=el?el.value:e.target.value;
+ if(c==='month'){if(!value)return;month=value;return run(async()=>{})}
+ if(c==='hMonth'){hMonth=value||'';return run(async()=>{})}
+ if(c==='hUser'){if(!value)return;hUser=value;hMonth='';return run(async()=>{})}
+ rp[c]=value;render();
+}
+document.addEventListener('change',handleControlChange,true);
+document.addEventListener('input',e=>{if(e.target.matches('select[data-c],input[data-c]'))handleControlChange(e)},true);
 load().catch(e=>{render();say(e.message)});
