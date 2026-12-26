@@ -135,7 +135,7 @@ function effectiveSalary(p,forMonth){
  const changes=(D.salaryChanges||[]).filter(x=>x.user_id===p.id&&String(x.effective_month).slice(0,7)<=forMonth).sort((a,b)=>String(b.effective_month).localeCompare(String(a.effective_month)));
  return changes.length?Number(changes[0].new_salary):Number(p.salary)||0;
 }
-function staffTab(){return staff().map(p=>{const current=effectiveSalary(p,month);return `<details><summary><b>${esc(p.full_name)}</b> · ${esc(p.job_title||'')} (${esc(p.username)})</summary><form data-f="staff" data-id="${p.id}">${inp('full_name','name','text',p.full_name,'required')}${inp('job_title','job_title','text',p.job_title||'')}${[['salary','salary'],['annual_days','allow'],['annual_used_before','usedA'],['sick_used_before','usedS'],['pay_day','payDay']].map(([k,l])=>inp(k,l,'number',p[k],'min="0" required')).join('')}<label>${L('off')}${sel('off_day',[0,1,2,3,4,5,6].map(i=>[i,dayName(i)]),p.off_day)}</label><label>${L('active')}${sel('active',[[true,'✓'],[false,'✗']],p.active)}</label><button>${L('save')}</button></form><section class="salary-change-panel"><h3>${L('salaryIncrease')}</h3><p>${L('currentSalary')}: <b>${new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG').format(current)} EGP</b></p><form data-f="salaryChange" data-id="${p.id}">${inp('new_salary','newSalary','number','','min="'+(current+0.01)+'" step="0.01" required')}${inp('effective_month','effectiveMonth','month',month,'required')}${inp('reason','reason','text','','required')}<button>${L('applyIncrease')}</button></form></section></details>`}).join('')}
+function staffTab(){return staff().map(p=>{const current=effectiveSalary(p,month);return `<details><summary><b>${esc(p.full_name)}</b> · ${esc(p.job_title||'')} (${esc(p.username)})</summary><form data-f="staff" data-id="${p.id}">${inp('full_name','name','text',p.full_name,'required')}${inp('job_title','job_title','text',p.job_title||'')}${[['annual_days','allow'],['annual_used_before','usedA'],['sick_used_before','usedS'],['pay_day','payDay']].map(([k,l])=>inp(k,l,'number',p[k],'min="0" required')).join('')}<label>${L('off')}${sel('off_day',[0,1,2,3,4,5,6].map(i=>[i,dayName(i)]),p.off_day)}</label><label>${L('active')}${sel('active',[[true,'✓'],[false,'✗']],p.active)}</label><button>${L('save')}</button></form><section class="salary-change-panel"><h3>${L('salaryIncrease')}</h3><p>${L('currentSalary')}: <b>${new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG').format(current)} EGP</b></p><form data-f="salaryChange" data-id="${p.id}">${inp('new_salary','newSalary','number','','min="'+(current+0.01)+'" step="0.01" required')}${inp('effective_month','effectiveMonth','month',month,'required')}${inp('reason','reason','text','','required')}<button>${L('applyIncrease')}</button></form></section></details>`}).join('')}
 function historyTab(){
  const p=person(me.is_manager?hUser:me.id),monthRows=(D.historySlips||[]).filter(x=>x.month&&x.month.slice(0,7)===hMonth),snap=monthRows[0],lines=snap?.lines||[];
  const same=n=>String(n||'').trim().toLowerCase()===String(p.full_name||'').trim().toLowerCase();
@@ -173,14 +173,14 @@ function reports(){
  const inR=x=>String(x||'').slice(0,10)>=a&&String(x||'').slice(0,10)<=b;
  const n=v=>Number(v)||0,fmt=v=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(v||0),money=v=>fmt(v)+' EGP';
  const people=staff(),adj=D.adj.filter(x=>inR(x.date)),req=D.reqs.filter(x=>inR(x.start_date));
- const sum=(arr,k)=>arr.filter(x=>x.kind===k).reduce((v,x)=>v+n(x.amount),0);
+ const sum=(arr,k)=>arr.filter(x=>x.kind===k&&!(k==='bonus'&&x.paid_already)).reduce((v,x)=>v+n(x.amount),0);
  const approved=req.filter(x=>x.status==='Approved'),pending=req.filter(x=>x.status==='Pending');
- const totalBase=people.reduce((v,p)=>v+n(p.salary),0);
+ 
  const by=people.map(p=>{
   const pa=adj.filter(x=>x.user_id===p.id),pr=req.filter(x=>x.user_id===p.id),lines=(D.reportSlips?.[p.id]||[]);
   const total=lines.reduce((v,x)=>v+n(x.value),0);
   const amt=k=>sum(pa.filter(x=>x.user_id===p.id),k);
-  return {p,pa,pr,total,bonus:amt('bonus'),deduction:amt('deduction')+amt('delay'),overtime:amt('overtime'),loans:amt('loan'),late:pa.filter(x=>x.kind==='delay').reduce((v,x)=>v+n(x.hours),0),annual:pr.filter(x=>x.type==='annual'&&x.status==='Approved').reduce((v,x)=>v+n(x.amount),0),sick:pr.filter(x=>x.type==='sick'&&x.status==='Approved').reduce((v,x)=>v+n(x.amount),0)};
+  return {p:{...p,salary:n(lines.find(x=>x.item==='base')?.value??effectiveSalary(p,rp.d.slice(0,7)))},pa,pr,total,bonus:amt('bonus'),deduction:amt('deduction')+amt('delay'),overtime:amt('overtime'),loans:amt('loan'),late:pa.filter(x=>x.kind==='delay').reduce((v,x)=>v+n(x.hours),0),annual:pr.filter(x=>x.type==='annual'&&x.status==='Approved').reduce((v,x)=>v+n(x.amount),0),sick:pr.filter(x=>x.type==='sick'&&x.status==='Approved').reduce((v,x)=>v+n(x.amount),0)};
  });
  const kpi=(label,value,sub,icon)=>'<div class="report-kpi"><span>'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong><em>'+sub+'</em></div>';
  const card=(title,body)=>'<section class="report-card"><h3>'+title+'</h3>'+body+'</section>';
@@ -202,7 +202,7 @@ function adjustFields(form){
   const key=el.dataset.adjustFor,show=key==='other'?!['overtime','bonus','delay','deduction'].includes(kind):key===kind;
   el.hidden=!show;el.querySelectorAll('input,select').forEach(i=>i.disabled=!show);
  });
- const hours=Number(form.elements.hours?.value)||0,personSalary=Number(person(form.dataset.id)?.salary)||0,rate=personSalary/30/10*3;
+ const hours=Number(form.elements.hours?.value)||0,effectiveMonth=(form.elements.date?.value||today()).slice(0,7),personSalary=effectiveSalary(person(form.dataset.id),effectiveMonth),rate=personSalary/100;
  if(form.elements.hourly_rate)form.elements.hourly_rate.value=rate.toFixed(2);
  const out=form.querySelector('[data-overtime-total]');
  if(out)out.textContent=(hours*rate).toLocaleString(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2})+' EGP';
@@ -295,12 +295,12 @@ document.addEventListener('submit',e=>{
    if(late){const h=Number(v.hours),remaining=Math.max(0,4-prior);if(![0.5,1,1.5,2,2.5].includes(h))throw new Error('Choose a valid late-arrival duration.');const free=h<=1&&h<=remaining;amount=free?0.01:Math.round((Number(employee.salary)||0)/30*(h>2?1:0.5));}
    if(disciplinary){const days=Number(v.deduction_days);if(![0.5,1,2,3,4,5].includes(days))throw new Error('Choose a valid disciplinary deduction.');amount=Math.round((Number(employee.salary)||0)/30*days);}
    if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter valid payroll values.');
-   await q(sb.from('adjustments').insert({user_id:id,date:v.date,kind,amount,reason:v.reason||(overtime?'Overtime':late?'Late arrival':'Disciplinary deduction'),hours:(overtime||late)?Number(v.hours):null,hourly_rate:overtime?Number(employee.salary)/30/10*3:null,deduction_days:disciplinary?Number(v.deduction_days):null,paid_already:kind==='bonus'&&v.paid_already==='true'}));
+   await q(sb.from('adjustments').insert({user_id:id,date:v.date,kind,amount,reason:v.reason||(overtime?'Overtime':late?'Late arrival':'Disciplinary deduction'),hours:(overtime||late)?Number(v.hours):null,hourly_rate:overtime?effectiveSalary(employee,String(v.date).slice(0,7))/100:null,deduction_days:disciplinary?Number(v.deduction_days):null,paid_already:kind==='bonus'&&v.paid_already==='true'}));
   }
   if(f==='staff'){const old=person(id),year=+today().slice(0,4),reset=+old.used_before_year!==year;await q(sb.from('profiles').update({...v,active:v.active==='true',annual_used_before:reset?0:+v.annual_used_before,sick_used_before:reset?0:+v.sick_used_before,used_before_year:year,off_notice:+v.off_day!==old.off_day||old.off_notice}).eq('id',id).select().single())}
   if(f==='salaryChange'){
    const employee=person(id),effective=String(v.effective_month||'');
-   if(!/^\\d{4}-\\d{2}$/.test(effective))throw new Error('Choose the month when the increase starts.');
+   if(!/^\d{4}-\d{2}$/.test(effective))throw new Error('Choose the month when the increase starts.');
    const exists=(D.salaryChanges||[]).some(x=>x.user_id===id&&String(x.effective_month).slice(0,7)===effective);
    if(exists)throw new Error('A salary change already exists for this employee and month.');
    const oldSalary=effectiveSalary(employee,effective),newSalary=Number(v.new_salary);
