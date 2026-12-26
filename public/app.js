@@ -69,7 +69,7 @@ async function load(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session){me=null;return render()}
  const [people,reqs,adj,closed,salaryChanges,roles,employmentPeriods]=await Promise.all([
-  q(sb.from('profiles').select('*').order('full_name')),q(sb.from('requests').select('*').order('id',{ascending:false})),
+  q(sb.from('profiles').select('*').order('full_name')),q(sb.from('requests').select('id,user_id,type,start_date,amount,to_date,report_path,status,new_date,new_amount,created_at,legacy_source_key,manager_comment,decided_at,employee_seen_at').order('id',{ascending:false})),
   q(sb.from('adjustments').select('*').order('date',{ascending:false})),q(sb.from('closed_months').select('*')),q(sb.from('salary_changes').select('*').order('effective_month',{ascending:true})),q(sb.from('job_roles').select('*').order('name')),q(sb.from('employee_employment_periods').select('*').order('start_date',{ascending:false}))]);
  D={people,reqs,adj,closed,salaryChanges,roles,employmentPeriods};me=person(session.user.id);D.notifications=me.is_manager?[]:await q(sb.from('employee_notifications').select('*').order('created_at',{ascending:false}).limit(100));D.managerNotifications=me.is_manager?await q(sb.from('manager_notifications').select('*').order('created_at',{ascending:false}).limit(150)):[];
  if(tab==='dashboard'&&me.is_manager){try{D.payrollDashboard=await q(sb.rpc('payroll_dashboard'))}catch(e){D.payrollDashboard={runs:[],error:String(e.message||e)}}}
