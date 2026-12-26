@@ -36,6 +36,7 @@ async function load(){
  D={people,reqs,adj,closed};me=person(session.user.id);
  if(!me.active){await sb.auth.signOut();me=null;render();return say('inactive')}
  slips={};
+ if(tab==='reports'&&me.is_manager){D.reportSlips={};await Promise.all(staff().map(async p=>D.reportSlips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:rp.d.slice(0,7)+'-01'}))))}
  if(tab==='pay'){const list=me.is_manager?staff():[me];
   if(!pUser||!list.some(p=>p.id===pUser))pUser=list[0]?.id||'';
   await Promise.all(list.filter(p=>p.id===pUser).map(async p=>slips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:month+'-01'}))))}
@@ -132,12 +133,31 @@ function historyTab(){
  return '<div class="history-page">'+out+'</div>';
 }
 function reports(){
- const d=new Date(rp.d),iso=x=>x.toISOString().slice(0,10);let a=rp.d,b=rp.d;
- if(rp.p==='week'){d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+1)%7);a=iso(d);d.setUTCDate(d.getUTCDate()+6);b=iso(d)}
+ const d=new Date(rp.d+'T12:00:00'),iso=x=>x.toISOString().slice(0,10);let a=rp.d,b=rp.d;
+ if(rp.p==='week'){d.setDate(d.getDate()-((d.getDay()+6)%7));a=iso(d);d.setDate(d.getDate()+6);b=iso(d)}
  if(rp.p==='month'){a=rp.d.slice(0,7)+'-01';b=rp.d.slice(0,7)+'-31'}
  if(rp.p==='year'){a=rp.d.slice(0,4)+'-01-01';b=rp.d.slice(0,4)+'-12-31'}
- const inR=x=>x>=a&&x<=b,tot=v=>v.reduce((s,r)=>s+ +r.amount,0);
- return sel('p',['day','week','month','year'].map(k=>[k,L(k)]),rp.p,'data-c="p"')+`<input type="date" data-c="d" value="${rp.d}">`+staff().map(p=>`<section><b>${esc(p.full_name)}</b><br>${['annual','sick','unpaid','late','swap','loan'].map(t=>`${L(t)}: ${tot(D.reqs.filter(r=>r.user_id===p.id&&r.type===t&&r.status==='Approved'&&inR(r.start_date)))}`).join('<br>')}<br>${['bonus','deduction','delay','overtime','paid_salary'].map(k=>`${L(k)}: ${tot(D.adj.filter(x=>x.user_id===p.id&&x.kind===k&&inR(x.date)))}`).join('<br>')}</section>`).join('');
+ const inR=x=>String(x||'').slice(0,10)>=a&&String(x||'').slice(0,10)<=b;
+ const n=v=>Number(v)||0,fmt=v=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(v||0),money=v=>fmt(v)+' EGP';
+ const people=staff(),adj=D.adj.filter(x=>inR(x.date)),req=D.reqs.filter(x=>inR(x.start_date));
+ const sum=(arr,k)=>arr.filter(x=>x.kind===k).reduce((v,x)=>v+n(x.amount),0);
+ const approved=req.filter(x=>x.status==='Approved'),pending=req.filter(x=>x.status==='Pending');
+ const totalBase=people.reduce((v,p)=>v+n(p.salary),0);
+ const by=people.map(p=>{
+  const pa=adj.filter(x=>x.user_id===p.id),pr=req.filter(x=>x.user_id===p.id),lines=(D.reportSlips?.[p.id]||[]);
+  const total=lines.reduce((v,x)=>v+n(x.value),0);
+  const amt=k=>sum(pa.filter(x=>x.user_id===p.id),k);
+  return {p,pa,pr,total,bonus:amt('bonus'),deduction:amt('deduction')+amt('delay'),overtime:amt('overtime'),loans:amt('loan'),late:pa.filter(x=>x.kind==='delay').reduce((v,x)=>v+n(x.hours),0),annual:pr.filter(x=>x.type==='annual'&&x.status==='Approved').reduce((v,x)=>v+n(x.amount),0),sick:pr.filter(x=>x.type==='sick'&&x.status==='Approved').reduce((v,x)=>v+n(x.amount),0)};
+ });
+ const kpi=(label,value,sub,icon)=>'<div class="report-kpi"><span>'+icon+'</span><small>'+label+'</small><strong>'+value+'</strong><em>'+sub+'</em></div>';
+ const card=(title,body)=>'<section class="report-card"><h3>'+title+'</h3>'+body+'</section>';
+ const row=(label,value)=>'<div class="report-row"><span>'+label+'</span><b>'+value+'</b></div>';
+ const breakdown=by.map(x=>'<details class="report-employee"><summary><b>'+esc(x.p.full_name)+'</b><span>'+money(x.total)+'</span></summary><div class="report-employee-body">'+row(L('base'),money(x.p.salary))+row(L('bonus'),money(x.bonus))+row(L('deduction'),money(x.deduction))+row(L('overtime'),money(x.overtime))+row(L('loan'),money(x.loans))+row(lang==='ar'?'ساعات التأخير':'Late hours',fmt(x.late)+' h')+row(lang==='ar'?'إجازات سنوية':'Annual leave',fmt(x.annual)+' days')+row(lang==='ar'?'إجازات مرضية':'Sick leave',fmt(x.sick)+' days')+'</div></details>').join('');
+ const totalNet=by.reduce((v,x)=>v+x.total,0),bonus=sum(adj,'bonus'),deduction=sum(adj,'deduction')+sum(adj,'delay'),overtime=sum(adj,'overtime');
+ const requests='<div class="report-row"><span>'+L('Pending')+'</span><b>'+pending.length+'</b></div>'+['Approved','Rejected','Pending'].map(st=>'<div class="report-row"><span>'+L(st)+'</span><b>'+req.filter(x=>x.status===st).length+'</b></div>').join('');
+ const adjSummary=['bonus','deduction','delay','overtime','paid_salary'].map(k=>row(L(k),money(sum(adj,k)))).join('');
+ const period=sel('p',['day','week','month','year'].map(k=>[k,L(k)]),rp.p,'data-c="p"')+'<label>'+L('date')+'<input type="date" data-c="d" value="'+rp.d+'"></label>';
+ return '<div class="reports-dashboard"><section class="report-filter"><h2>'+(lang==='ar'?'لوحة التقارير':'Reports dashboard')+'</h2>'+period+'<small>'+a+' → '+b+'</small></section><div class="report-kpi-grid">'+kpi(lang==='ar'?'إجمالي صافي المرتبات':'Total net payroll',money(totalNet),people.length+' '+(lang==='ar'?'موظف':'employees'),'💰')+kpi(L('bonus'),money(bonus),lang==='ar'?'إجمالي المكافآت':'Total bonuses','🎁')+kpi(L('deduction'),money(deduction),lang==='ar'?'الخصومات والتأخيرات':'Deductions and lateness','➖')+kpi(L('overtime'),money(overtime),lang==='ar'?'الإضافي':'Extra hours','⏱️')+'</div>'+card(lang==='ar'?'ملخص التعديلات':'Adjustment summary',adjSummary)+card(lang==='ar'?'الطلبات والإجازات':'Requests and leave',requests)+card(lang==='ar'?'تفاصيل كل موظف':'Employee payroll breakdown',breakdown||'<p>'+L('none')+'</p>')+'</div>';
 }
 function account(){
  return `<form data-f="password">${inp('pw','newPass','password','','minlength="8" required')}<button>${L('change')}</button></form>`+(me.is_manager?`${btn('backup','backup')}<h2>${L('history')}</h2>`+(D.log||[]).map(l=>{const n=l.new_row||l.old_row,o=l.old_row||{};const diff=Object.keys(n).filter(k=>String(n[k])!==String(o[k])).map(k=>`${k}: ${l.old_row&&l.new_row?o[k]+' → ':''}${n[k]}`).filter(s=>!/(^|_)id:|lines|_by|_at/.test(s));return `<section><bdi dir="ltr">${l.done_at.slice(0,16).replace('T',' ')} UTC · ${esc(person(l.done_by).full_name)} · ${l.table_name} ${l.action} · ${esc(person(n.user_id||n.id).full_name)}<br>${esc(diff.join(', '))}</bdi></section>`}).join(''):'');
@@ -172,11 +192,22 @@ function render(){
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
 function download(id){
- const p=person(id),lines=slips[id],rows=[`Kubu - ${p.full_name} - ${month}`,...lines.map(l=>`${L(l.item)} ${l.detail||''}: \u200E${l.value}`),`${L('net')}: ${lines.reduce((s,l)=>s+ +l.value,0)} EGP`];
- const c=document.createElement('canvas');c.width=900;c.height=180+rows.length*50;const g=c.getContext('2d'),ar=lang==='ar';
- g.fillStyle='#fff';g.fillRect(0,0,900,c.height);g.fillStyle='#d93a34';g.fillRect(0,0,900,100);g.fillStyle='#fff';g.font='bold 56px Cairo';g.textAlign='center';g.fillText('KUBU',450,72);
- g.direction=ar?'rtl':'ltr';g.textAlign=ar?'right':'left';g.fillStyle='#2b0d0b';g.font='28px Cairo';rows.forEach((t,i)=>g.fillText(t,ar?860:40,160+i*50,820));
- c.toBlob(b=>save(b,`payslip-${p.username}-${month}.png`));
+ const p=person(id),closed=D.closed.find(c=>c.user_id===id&&String(c.month).slice(0,7)===month),lines=closed?.lines||slips[id]||[];
+ const money=v=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(Number(v)||0)+' EGP';
+ const title='KUBU · '+p.full_name+' · '+month,meta=[p.job_title||'',(lang==='ar'?'يوم الصرف':'Payment day')+': '+(p.pay_day??'—'),(lang==='ar'?'الحالة':'Status')+': '+(closed?(closed.paid_at?(lang==='ar'?'تم الصرف':'Paid'):(lang==='ar'?'مغلق':'Closed')):(lang==='ar'?'مفتوح':'Open'))];
+ const entries=lines.map(l=>({label:L(l.item)+(l.detail?' · '+l.detail:''),value:Number(l.value)||0}));
+ const net=entries.reduce((v,x)=>v+x.value,0);
+ const width=1200,pad=72,lineH=48,wrap=(ctx,text,max)=>{const words=String(text??'').split(/\s+/),out=[];let line='';for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>max&&line){out.push(line);line=w}else line=test}if(line)out.push(line);return out};
+ const c=document.createElement('canvas'),g=c.getContext('2d');g.font='28px Arial';
+ const prepared=entries.map(x=>({label:wrap(g,x.label,760),value:x.value}));
+ let height=300+prepared.reduce((v,x)=>v+Math.max(1,x.label.length)*lineH+30,0)+150;
+ c.width=width;c.height=height;g.fillStyle='#fff';g.fillRect(0,0,width,height);
+ g.fillStyle='#c9342e';g.fillRect(0,0,width,170);g.fillStyle='#fff';g.font='bold 64px Arial';g.textAlign='center';g.fillText('KUBU',width/2,78);g.font='bold 34px Arial';g.fillText(lang==='ar'?'قسيمة المرتب':'EMPLOYEE PAYSLIP',width/2,132);
+ let y=235;g.textAlign=lang==='ar'?'right':'left';g.direction=lang==='ar'?'rtl':'ltr';g.fillStyle='#321b18';g.font='bold 36px Arial';g.fillText(title,lang==='ar'?width-pad:pad,y);y+=55;g.font='26px Arial';meta.forEach(t=>{g.fillText(t,lang==='ar'?width-pad:pad,y);y+=42});
+ y+=18;g.strokeStyle='#ead7d3';g.lineWidth=2;g.beginPath();g.moveTo(pad,y);g.lineTo(width-pad,y);g.stroke();y+=48;
+ prepared.forEach(x=>{g.fillStyle='#594743';g.font='27px Arial';x.label.forEach(t=>{g.fillText(t,lang==='ar'?width-pad:pad,y);y+=lineH});g.fillStyle='#321b18';g.font='bold 28px Arial';g.textAlign='right';g.direction='ltr';g.fillText(money(x.value),width-pad,y-lineH);g.textAlign=lang==='ar'?'right':'left';g.direction=lang==='ar'?'rtl':'ltr';y+=24;g.strokeStyle='#eee2df';g.beginPath();g.moveTo(pad,y);g.lineTo(width-pad,y);g.stroke();y+=28});
+ g.fillStyle='#eaf5ed';g.fillRect(0,y,width,100);g.fillStyle='#205c39';g.font='bold 38px Arial';g.textAlign='left';g.direction='ltr';g.fillText((lang==='ar'?'صافي المرتب':'NET PAY'),pad,y+64);g.textAlign='right';g.fillText(money(net),width-pad,y+64);
+ c.toBlob(b=>save(b,'KUBU-payslip-'+p.username+'-'+month+'.png'),'image/png');
 }
 async function upload(file){
  const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
