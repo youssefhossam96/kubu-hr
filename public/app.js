@@ -209,7 +209,7 @@ document.addEventListener('submit',e=>{
 function handleControlChange(e){
  const el=e.target.closest&&e.target.closest('[data-c]');const c=el?.dataset.c||e.target.name;
  if(e.target.name==='type')return fields();
- if(e.target.name==='kind'||e.target.name==='deduction_days'||e.target.name==='date'){const f=e.target.closest('form[data-f=adjust]');if(f)adjustFields(f);if(e.target.name==='kind')return;}
+ if(e.target.name==='kind'||e.target.name==='deduction_days'||e.target.name==='date'||e.target.name==='hours'){const f=e.target.closest('form[data-f=adjust]');if(f)adjustFields(f);if(e.target.name==='kind')return;}
  // Form dropdowns (staff settings and payroll adjustment type) must retain
  // their current form values; rerendering here would destroy the open form.
  if(e.target.closest&&e.target.closest('form'))return;
