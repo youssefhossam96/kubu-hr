@@ -150,7 +150,7 @@ function adjustFields(form){
  const prior=(D.adj||[]).filter(a=>a.user_id===id&&a.kind==='delay'&&String(a.date).slice(0,7)===monthKey&&a.date<date&&Number(a.hours)<=1&&Number(a.amount)<=0.01).reduce((n,a)=>n+(Number(a.hours)||0),0);
  const remaining=Math.max(0,4-prior),lateHours=Number(form.elements.hours?.value)||0;
  const lateOut=form.querySelector('[data-late-preview]');
- if(lateOut){const free=lateHours<=1&&lateHours<=remaining,full=remaining<=0&&lateHours>2;lateOut.textContent=(L('freeHoursLeft')+': '+remaining.toFixed(2)+' h. ')+(lateHours>0?(free?L('lateRuleFree'):(full?L('lateRuleFull'):L('lateRuleHalf'))):'');}
+ if(lateOut){const free=lateHours<=1&&lateHours<=remaining,full=lateHours>2;lateOut.textContent=(L('freeHoursLeft')+': '+remaining.toFixed(2)+' h. ')+(lateHours>0?(free?L('lateRuleFree'):(full?L('lateRuleFull'):L('lateRuleHalf'))):'');}
  const days=Number(form.elements.deduction_days?.value)||0,disc=form.querySelector('[data-deduction-preview]');
  if(disc)disc.textContent=L('dayDeduction')+': '+Math.round((Number(personRow?.salary)||0)/30*days)+' EGP';
 }
@@ -215,7 +215,7 @@ document.addEventListener('submit',e=>{
    const kind=v.kind,overtime=kind==='overtime',late=kind==='delay',disciplinary=kind==='deduction';
    let amount=overtime?Number(v.hours)*Number(v.hourly_rate):Number(v.amount);
    const prior=(D.adj||[]).filter(a=>a.user_id===id&&a.kind==='delay'&&String(a.date).slice(0,7)===String(v.date).slice(0,7)&&a.date<v.date&&Number(a.hours)<=1&&Number(a.amount)<=0.01).reduce((n,a)=>n+(Number(a.hours)||0),0);
-   if(late){const h=Number(v.hours),remaining=Math.max(0,4-prior);if(![0.5,1,1.5,2,2.5].includes(h))throw new Error('Choose a valid late-arrival duration.');const free=h<=1&&h<=remaining;amount=free?0.01:Math.round((Number(employee.salary)||0)/30*(remaining<=0&&h>2?1:0.5));}
+   if(late){const h=Number(v.hours),remaining=Math.max(0,4-prior);if(![0.5,1,1.5,2,2.5].includes(h))throw new Error('Choose a valid late-arrival duration.');const free=h<=1&&h<=remaining;amount=free?0.01:Math.round((Number(employee.salary)||0)/30*(h>2?1:0.5));}
    if(disciplinary){const days=Number(v.deduction_days);if(![0.5,1,2,3,4,5].includes(days))throw new Error('Choose a valid disciplinary deduction.');amount=Math.round((Number(employee.salary)||0)/30*days);}
    if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter valid payroll values.');
    await q(sb.from('adjustments').insert({user_id:id,date:v.date,kind,amount,reason:v.reason||(overtime?'Overtime':late?'Late arrival':'Disciplinary deduction'),hours:(overtime||late)?Number(v.hours):null,hourly_rate:overtime?Number(employee.salary)/30/10*3:null,deduction_days:disciplinary?Number(v.deduction_days):null,paid_already:kind==='bonus'&&v.paid_already==='true'}));
