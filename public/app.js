@@ -188,5 +188,4 @@ function handleControlChange(e){
  rp[c]=value;render();
 }
 document.addEventListener('change',handleControlChange,true);
-document.addEventListener('input',e=>{if(e.target.matches('select[data-c],input[data-c]'))handleControlChange(e)},true);
 load().catch(e=>{render();say(e.message)});
