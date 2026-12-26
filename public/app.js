@@ -6,7 +6,7 @@ ok:['Approve','موافقة'],no:['Reject','رفض'],prop:['Propose date','اق�
 date:['Date','التاريخ'],to:['New day off','يوم الإجازة الجديد'],days:['Days','عدد الأيام'],hours:['Number of hours','عدد الساعات'],amount:['Amount (EGP)','المبلغ (جنيه)'],report:['Medical report photo','صورة التقرير الطبي'],view:['View report','عرض التقرير'],send:['Send','إرسال'],done:['Done','تم'],none:['Nothing yet.','لا يوجد بعد.'],
 home:['Requests','الطلبات'],pay:['Payslips','المرتبات'],staff:['Staff','الموظفين'],reports:['Reports','التقارير'],account:['Account','الحساب'],
 off:['Weekly day off','يوم الإجازة الأسبوعية'],left:['Annual leave left','رصيد الإجازة السنوية'],sickLeft:['Paid sick days left','الإجازة المرضية المدفوعة المتبقية'],lateLeft:['Late hours left','ساعات التأخير المتبقية'],newOff:['Your weekly day off was changed','تم تغيير يوم إجازتك الأسبوعية'],
-base:['Base salary','المرتب الأساسي'],extraSick:['Extra sick days','أيام مرضية زائدة'],bonus:['Bonus','مكافأة'],deduction:['Deduction','خصم'],delay:['Late arrival','تأخير حضور'],disciplinaryDays:['Deduction days','عدد أيام الخصم'],freeHoursLeft:['Free late hours remaining this month','ساعات التأخير المجانية المتبقية هذا الشهر'],lateRuleFree:['Within the free 4-hour allowance — no deduction','ضمن الأربع ساعات المجانية — بدون خصم'],lateRuleHalf:['Half-day deduction','خصم نصف يوم'],lateRuleFull:['Full-day deduction','خصم يوم كامل'],dayDeduction:['Deduction per day (salary ÷ 26)','قيمة اليوم (المرتب ÷ ٢٦)'],overtime:['Overtime','إضافي'],paid_salary:['Already paid','تم صرفه'],net:['Net pay','صافي المرتب'],
+base:['Base salary','المرتب الأساسي'],extraSick:['Extra sick days','أيام مرضية زائدة'],bonus:['Bonus','مكافأة'],deduction:['Deduction','خصم'],delay:['Late arrival','تأخير حضور'],disciplinaryDays:['Deduction days','عدد أيام الخصم'],freeHoursLeft:['Free late hours remaining this month','ساعات التأخير المجانية المتبقية هذا الشهر'],lateRuleFree:['Within the free 4-hour allowance — no deduction','ضمن الأربع ساعات المجانية — بدون خصم'],lateRuleHalf:['Up to 1 hour late: half-day deduction','حتى ساعة تأخير: خصم نصف يوم'],lateRuleFull:['More than 1 hour late: full-day deduction','أكثر من ساعة تأخير: خصم يوم كامل'],dayDeduction:['Daily rate (salary ÷ 30)','قيمة اليوم (المرتب ÷ ٣٠)'],overtime:['Overtime','إضافي'],paid_salary:['Already paid','تم صرفه'],net:['Net pay','صافي المرتب'],
 reason:['Reason','السبب'],add:['Add','إضافة'],del:['Delete','حذف'],close:['Close month','إغلاق الشهر'],reopen:['Reopen','إعادة فتح'],paid:['Mark as paid','تسجيل الصرف'],isPaid:['Paid','تم الصرف'],closed:['Closed','مغلق'],dl:['Download','تحميل'],sure:['Are you sure?','هل أنت متأكد؟'],
 name:['Full name','الاسم بالكامل'],salary:['Monthly salary (EGP)','المرتب الشهري'],allow:['Annual leave days','أيام الإجازة السنوية'],usedA:['Annual days already used this year','أيام سنوية مستخدمة هذا العام'],usedS:['Sick days already used this year','أيام مرضية مستخدمة هذا العام'],payDay:['Payment day','يوم الصرف'],active:['Active','نشط'],save:['Save','حفظ'],
 day:['Daily','يومي'],week:['Weekly','أسبوعي'],month:['Monthly','شهري'],year:['Yearly','سنوي'],
@@ -123,16 +123,17 @@ function adjustFields(form){
   const key=el.dataset.adjustFor,show=key==='other'?!['overtime','bonus','delay','deduction'].includes(kind):key===kind;
   el.hidden=!show;el.querySelectorAll('input,select').forEach(i=>i.disabled=!show);
  });
- const hours=Number(form.elements.hours?.value)||0,rate=Number(form.elements.hourly_rate?.value)||0;
+ const hours=Number(form.elements.hours?.value)||0,personSalary=Number(person(form.dataset.id)?.salary)||0,rate=personSalary/30/10*3;
+ if(form.elements.hourly_rate)form.elements.hourly_rate.value=rate.toFixed(2);
  const out=form.querySelector('[data-overtime-total]');
  if(out)out.textContent=(hours*rate).toLocaleString(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2})+' EGP';
  const id=form.dataset.id,personRow=person(id),date=form.elements.date?.value||today(),monthKey=date.slice(0,7);
  const prior=(D.adj||[]).filter(a=>a.user_id===id&&a.kind==='delay'&&String(a.date).slice(0,7)===monthKey&&a.date<date).reduce((n,a)=>n+(Number(a.hours)||0),0);
  const remaining=Math.max(0,4-prior),lateHours=Number(form.elements.hours?.value)||0;
  const lateOut=form.querySelector('[data-late-preview]');
- if(lateOut){const free=prior>=4?false:true,full=lateHours>2;lateOut.textContent=(L('freeHoursLeft')+': '+remaining.toFixed(2)+' h. ')+(lateHours>0?(free?L('lateRuleFree'):(full?L('lateRuleFull'):L('lateRuleHalf'))):'');}
+ if(lateOut){const free=prior>=4?false:true,full=lateHours>1;lateOut.textContent=(L('freeHoursLeft')+': '+remaining.toFixed(2)+' h. ')+(lateHours>0?(free?L('lateRuleFree'):(full?L('lateRuleFull'):L('lateRuleHalf'))):'');}
  const days=Number(form.elements.deduction_days?.value)||0,disc=form.querySelector('[data-deduction-preview]');
- if(disc)disc.textContent=L('dayDeduction')+': '+Math.round((Number(personRow?.salary)||0)/26*days)+' EGP';
+ if(disc)disc.textContent=L('dayDeduction')+': '+Math.round((Number(personRow?.salary)||0)/30*days)+' EGP';
 }
 function render(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
@@ -195,10 +196,10 @@ document.addEventListener('submit',e=>{
    const kind=v.kind,overtime=kind==='overtime',late=kind==='delay',disciplinary=kind==='deduction';
    let amount=overtime?Number(v.hours)*Number(v.hourly_rate):Number(v.amount);
    const prior=(D.adj||[]).filter(a=>a.user_id===id&&a.kind==='delay'&&String(a.date).slice(0,7)===String(v.date).slice(0,7)&&a.date<v.date).reduce((n,a)=>n+(Number(a.hours)||0),0);
-   if(late){const h=Number(v.hours);if(!Number.isFinite(h)||h<=0)throw new Error('Enter valid late hours.');amount=prior<4?0:Math.round((Number(employee.salary)||0)/26*(h>2?1:0.5));}
-   if(disciplinary){const days=Number(v.deduction_days);if(![0.5,1,2,3,4,5].includes(days))throw new Error('Choose a valid disciplinary deduction.');amount=Math.round((Number(employee.salary)||0)/26*days);}
+   if(late){const h=Number(v.hours);if(!Number.isFinite(h)||h<=0)throw new Error('Enter valid late hours.');amount=prior<4?0:Math.round((Number(employee.salary)||0)/30*(h>1?1:0.5));}
+   if(disciplinary){const days=Number(v.deduction_days);if(![0.5,1,2,3,4,5].includes(days))throw new Error('Choose a valid disciplinary deduction.');amount=Math.round((Number(employee.salary)||0)/30*days);}
    if(!Number.isFinite(amount)||(!late&&amount<=0))throw new Error('Enter valid payroll values.');
-   await q(sb.from('adjustments').insert({user_id:id,date:v.date,kind,amount,reason:v.reason||(overtime?'Overtime':late?'Late arrival':'Disciplinary deduction'),hours:(overtime||late)?Number(v.hours):null,hourly_rate:overtime?Number(v.hourly_rate):null,deduction_days:disciplinary?Number(v.deduction_days):null,paid_already:kind==='bonus'&&v.paid_already==='true'}));
+   await q(sb.from('adjustments').insert({user_id:id,date:v.date,kind,amount,reason:v.reason||(overtime?'Overtime':late?'Late arrival':'Disciplinary deduction'),hours:(overtime||late)?Number(v.hours):null,hourly_rate:overtime?Number(employee.salary)/30/10*3:null,deduction_days:disciplinary?Number(v.deduction_days):null,paid_already:kind==='bonus'&&v.paid_already==='true'}));
   }
   if(f==='staff'){const old=person(id),year=+today().slice(0,4),reset=+old.used_before_year!==year;await q(sb.from('profiles').update({...v,active:v.active==='true',annual_used_before:reset?0:+v.annual_used_before,sick_used_before:reset?0:+v.sick_used_before,used_before_year:year,off_notice:+v.off_day!==old.off_day||old.off_notice}).eq('id',id).select().single())}
   if(f==='password')await q(sb.auth.updateUser({password:v.pw}));
