@@ -294,6 +294,17 @@ label{display:block;font-weight:700;margin:10px 0;color:var(--ink)}
 @media(max-width:430px){.employee-decision-alert{padding:13px}.employee-alert-heading b{font-size:15px}.decision-actions button{min-width:0}}
 
 .request-status.cancelled{background:#f0eeed;color:#625956;border:1px solid #d8d2cf}.request-card.cancelled{opacity:.9}
+
+/* Employee request sub-navigation */
+.employee-request-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0;padding:5px;border-radius:15px;background:#f6e9e6}
+.employee-request-tabs button{min-height:44px;border:1px solid transparent;border-radius:11px;background:transparent;color:#78514c;font-weight:700}
+.employee-request-tabs button.on,.employee-request-tabs button[data-x="new"]{background:#fff;color:#982b25;box-shadow:0 2px 8px #5a21100d}
+.employee-request-tabs button[data-x="history"]{background:transparent}
+.employee-request-tabs:has(button[data-x="history"].on) button[data-x="new"]{background:transparent;box-shadow:none;color:#78514c}
+.employee-request-tabs button.on{background:#fff!important;color:#982b25!important;box-shadow:0 2px 8px #5a21100d!important}
+.employee-request-balance{margin:12px 0;padding:15px;border:1px solid #f0ded9;border-radius:15px;background:#fffaf8;line-height:2}
+.employee-request-history{margin-top:10px}
+
 </style>
 </head>
 <body>
