@@ -73,6 +73,16 @@ test('salary increase detail explains effective month and old/new salary', () =>
   assert.match(detail, /Reason: Promotion/);
 });
 
+test('salary increase detail is readable in Arabic without grouping the year', () => {
+  const context = makeContext();
+  context.__setLang('ar');
+  const detail = context.__moneyDetail('base', 'Dec 2026 · Salary increased from EGP 7500 to EGP 8000 · Promotion');
+  assert.match(detail, /شهر بدء التطبيق: ديسمبر ٢٠٢٦/);
+  assert.match(detail, /الراتب السابق/);
+  assert.match(detail, /الراتب الجديد/);
+  assert.match(detail, /السبب: Promotion/);
+});
+
 function makeContext() {
   const drawn = [];
   const fakeCtx = {
