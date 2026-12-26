@@ -1,1 +1,25 @@
-{"name":"Kubu HR","short_name":"Kubu HR","start_url":"/","display":"standalone","background_color":"#fbeeed","theme_color":"#d93a34","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "KUBU HR",
+  "short_name": "KUBU",
+  "description": "KUBU staff and human resources",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fff8f6",
+  "theme_color": "#d93a34",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ]
+}
