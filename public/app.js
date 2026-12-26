@@ -72,7 +72,7 @@ async function load(){
   q(sb.from('profiles').select('*').order('full_name')),q(sb.from('requests').select('*').order('id',{ascending:false})),
   q(sb.from('adjustments').select('*').order('date',{ascending:false})),q(sb.from('closed_months').select('*')),q(sb.from('salary_changes').select('*').order('effective_month',{ascending:true})),q(sb.from('job_roles').select('*').order('name')),q(sb.from('employee_employment_periods').select('*').order('start_date',{ascending:false}))]);
  D={people,reqs,adj,closed,salaryChanges,roles,employmentPeriods};me=person(session.user.id);
- if(tab==='home'&&me.is_manager){try{D.payrollDashboard=await q(sb.rpc('payroll_dashboard'))}catch(e){D.payrollDashboard={runs:[],error:String(e.message||e)}}}
+ if(tab==='dashboard'&&me.is_manager){try{D.payrollDashboard=await q(sb.rpc('payroll_dashboard'))}catch(e){D.payrollDashboard={runs:[],error:String(e.message||e)}}}
  if(!me.active){await sb.auth.signOut();me=null;render();return say('inactive')}
  slips={};
  if(tab==='reports'&&me.is_manager){D.reportSlips={};await Promise.all(staff().map(async p=>D.reportSlips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:rp.d.slice(0,7)+'-01'}))))}
@@ -93,7 +93,9 @@ function reqCard(r){
  if(me.is_manager&&!mine&&r.status==='Pending'){act=btn('decide','ok',r.id,'Approved')+btn('decide','no',r.id,'Rejected');
   if(!['loan','swap'].includes(r.type))act+=`<form data-f="propose" data-id="${r.id}">${inp('date','date','date','','required')}${r.type==='late'?'':inp('n','days','number',r.amount,'min="1" required')}<button>${L('prop')}</button></form>`}
  if(mine&&r.status==='Proposed')act=btn('reply','yes',r.id,1)+btn('reply','decl',r.id,0);
- return `<section><b>${L(r.type)}</b>${me.is_manager?' · '+esc(person(r.user_id).full_name):''}<br><bdi>${r.start_date}</bdi> ${r.to_date?'→ <bdi>'+r.to_date+'</bdi>':`(${r.amount})`}${r.status==='Proposed'?` → <bdi>${r.new_date}</bdi> (${r.new_amount})`:''}<br>${L(r.status)}<br>${r.report_path?btn('report','view',r.id):''}${act}</section>`;
+ const statusClass=String(r.status||'').toLowerCase(),typeIcons={annual:'🌴',sick:'🩺',unpaid:'📅',late:'⏰',swap:'🔄',loan:'💰'},ar=lang==='ar';
+ const dateLine=r.to_date?'<bdi>'+r.start_date+'</bdi> → <bdi>'+r.to_date+'</bdi>':'<bdi>'+r.start_date+'</bdi>';
+ return `<article class="request-card ${statusClass}"><div class="request-card-top"><span class="request-type-icon">${typeIcons[r.type]||'📄'}</span><div class="request-card-title"><b>${L(r.type)}</b>${me.is_manager?' · '+esc(person(r.user_id).full_name):''}<small>${ar?'رقم الطلب':'Request'} #${r.id}</small></div><span class="request-status ${statusClass}">${L(r.status)}</span></div><div class="request-card-details"><span>📅 ${dateLine}</span><span>${r.type==='loan'?'💵 '+Number(r.amount||0).toLocaleString()+' EGP':(r.type==='swap'?'':(ar?'الكمية':'Amount')+': '+r.amount)}</span>${r.status==='Proposed'?'<span>↪ '+(ar?'المقترح':'Proposed')+': <bdi>'+r.new_date+'</bdi> ('+r.new_amount+')</span>':''}</div><div class="request-card-actions">${r.report_path?btn('report','view',r.id):''}${act}</div></article>`;
 }
 const list=a=>a.map(reqCard).join('')||`<p>${L('none')}</p>`;
 function employeePanel(){
@@ -134,8 +136,14 @@ function payrollControl(){
  html+='</section><p class="pc-footnote">🔐 '+(ar?'الإغلاق التلقائي لا يعني أن الموظف استلم المبلغ. أكّد الصرف من صفحة المرتبات.':'Automatic closure does not mean the employee has received the money. Confirm payment from Payslips.')+'</p>';
  return '<div class="payroll-control">'+html+'</div>';
 }
+function dashboard(){return payrollControl()}
 function home(){
- if(me.is_manager){const w=D.reqs.filter(r=>r.status==='Pending');return payrollControl()+'<h2>🔔 '+L('Pending')+': '+w.length+'</h2>'+list(w)+'<h2>'+L('home')+'</h2>'+list(D.reqs.filter(r=>r.status!=='Pending').slice(0,40))}
+ if(me.is_manager){
+  const pending=D.reqs.filter(r=>r.status==='Pending'),proposed=D.reqs.filter(r=>r.status==='Proposed'),processed=D.reqs.filter(r=>!['Pending','Proposed'].includes(r.status)),ar=lang==='ar';
+  const heading=(icon,title,count,sub)=>'<div class="request-section-heading"><span>'+icon+'</span><div><b>'+title+'</b><small>'+sub+'</small></div><strong>'+count+'</strong></div>';
+  const empty=(title,sub,compact)=>'<div class="request-empty'+(compact?' compact':'')+'"><span>🎉</span><b>'+title+'</b><p>'+sub+'</p></div>';
+  return '<div class="requests-workspace"><div class="requests-hero"><div><small>'+(ar?'مساحة إدارة الطلبات':'KUBU · TEAM INBOX')+'</small><h2>'+(ar?'طلبات الموظفين':'Team requests')+'</h2><p>'+(ar?'تابع الطلبات وراجعها واتخذ الإجراء المناسب بسهولة.':'Review employee requests, respond quickly and keep every decision organised.')+'</p></div><div class="requests-total"><b>'+D.reqs.length+'</b><small>'+(ar?'إجمالي الطلبات':'total requests')+'</small></div></div><div class="request-summary"><div><span>🟠</span><b>'+pending.length+'</b><small>'+(ar?'تحتاج موافقتك':'Awaiting review')+'</small></div><div><span>🟣</span><b>'+proposed.length+'</b><small>'+(ar?'بانتظار رد الموظف':'Awaiting employee')+'</small></div><div><span>🟢</span><b>'+processed.length+'</b><small>'+(ar?'تم اتخاذ قرار':'Completed')+'</small></div></div><section class="request-group">'+heading('🔔',ar?'تحتاج إلى إجراء':'Needs your attention',pending.length,ar?'طلبات جديدة تنتظر المراجعة':'New requests waiting for your decision')+(pending.length?list(pending):empty(ar?'أنت على اطلاع بكل شيء':'You are all caught up',ar?'لا توجد طلبات جديدة تحتاج إلى موافقتك.':'No new requests need your approval right now.',false))+'</section><section class="request-group">'+heading('💬',ar?'بانتظار رد الموظف':'Waiting for employee',proposed.length,ar?'تم اقتراح موعد أو تعديل':'A proposed change needs an employee response')+(proposed.length?list(proposed):empty(ar?'لا توجد طلبات معلقة هنا.':'Nothing waiting for a response.','',true))+'</section><section class="request-group">'+heading('📚',ar?'سجل الطلبات':'Request history',processed.length,ar?'الطلبات التي تم اعتمادها أو رفضها':'Approved and rejected requests')+(processed.length?list(processed.slice(0,50)):empty(ar?'لا يوجد سجل بعد.':'No request history yet.','',true))+'</section></div>';
+ }
  return employeePanel();
 }
 function employeeChoices(rows){
@@ -281,8 +289,8 @@ function render(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
  const sw=`<button type="button" data-a="lang">${lang==='ar'?'English':'العربية'}</button>`;
  if(!me){$('app').innerHTML=sw+`<form data-f="login">${inp('u','user','text','','required autocapitalize="none" autocomplete="username"')}${inp('p','pass','password','','required autocomplete="current-password"')}<button>${L('in')}</button></form>`;return}
- const tabs=me.is_manager?['home','pay','staff','history','reports','account']:['home','pay','history','account'];
- $('app').innerHTML=sw+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t==='history'?'histTab':t)}</button>`).join('')}</nav>`+({home,pay,staff:staffTab,history:historyTab,reports,account})[tab]();
+ const tabs=me.is_manager?['dashboard','home','pay','staff','history','reports','account']:['home','pay','history','account'];
+ $('app').innerHTML=sw+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t==='history'?'histTab':t==='dashboard'?'dashboard':t)}</button>`).join('')}</nav>`+({dashboard,home,pay,staff:staffTab,history:historyTab,reports,account})[tab]();
  fields();
  const af=document.querySelector('form[data-f=adjust]');if(af)adjustFields(af);
 }
