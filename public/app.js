@@ -276,7 +276,7 @@ function handleControlChange(e){
  if(c==='month'){if(!value)return;month=value;return run(async()=>{})}
  if(c==='hMonth'){hMonth=value||'';return run(async()=>{})}
  if(c==='hUser'){if(!value)return;hUser=value;hMonth='';return run(async()=>{})}
- rp[c]=value;render();
+ rp[c]=value;if(tab==='reports')return run(async()=>{});render();
 }
 document.addEventListener('change',handleControlChange,true);
 document.addEventListener('input',e=>{if(e.target.id==='payEmployeeSearch'){pSearch=e.target.value;const box=$('payEmployeeResults');if(box)box.innerHTML=employeeChoices(me.is_manager?staff():[me]);return;}const f=e.target.closest&&e.target.closest('form[data-f=adjust]');if(f&&['hours','hourly_rate','date'].includes(e.target.name))adjustFields(f)});
