@@ -180,6 +180,9 @@ document.addEventListener('submit',e=>{
 function handleControlChange(e){
  const el=e.target.closest&&e.target.closest('[data-c]');const c=el?.dataset.c||e.target.name;
  if(e.target.name==='type')return fields();
+ // Form dropdowns (staff settings and payroll adjustment type) must retain
+ // their current form values; rerendering here would destroy the open form.
+ if(e.target.closest&&e.target.closest('form'))return;
  if(!c)return;
  const value=el?el.value:e.target.value;
  if(c==='month'){if(!value)return;month=value;return run(async()=>{})}
