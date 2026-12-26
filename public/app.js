@@ -18,7 +18,7 @@ const moneyDetail=(item,detail)=>{
  if(!detail)return '';
  const ar=lang==='ar',num=n=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(Number(n)||0),parts=String(detail).split(' · ');
  const months={Jan:['January','يناير'],Feb:['February','فبراير'],Mar:['March','مارس'],Apr:['April','أبريل'],May:['May','مايو'],Jun:['June','يونيو'],Jul:['July','يوليو'],Aug:['August','أغسطس'],Sep:['September','سبتمبر'],Oct:['October','أكتوبر'],Nov:['November','نوفمبر'],Dec:['December','ديسمبر']};
- const dateText=raw=>{const z=raw.split(' '),year=ar?String(z[2]||'').replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]):(z[2]||'');if(z.length===3&&months[z[1]])return ar?num(z[0])+' '+months[z[1]][1]+' '+year:num(z[0])+' '+months[z[1]][0]+' '+z[2];if(z.length===2&&months[z[0]])return months[z[0]][ar?1:0]+' '+num(z[1]);return raw};
+ const dateText=raw=>{const z=raw.split(' '),year=ar?String(z[2]||'').replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]):(z[2]||'');if(z.length===3&&months[z[1]])return ar?num(z[0])+' '+months[z[1]][1]+' '+year:num(z[0])+' '+months[z[1]][0]+' '+z[2];if(z.length===2&&months[z[0]])return months[z[0]][ar?1:0]+' '+(ar?String(z[1]).replace(/[0-9]/g,d=>'٠١٢٣٤٥٦٧٨٩'[Number(d)]):z[1]);return raw};
  const date=parts.shift()||'',reason=parts.shift()||'',dateLabel=ar?'التاريخ':'Date',reasonLabel=ar?'السبب':'Reason',items=[];
  if(item==='base'&&reason.startsWith('Salary increased from')){
   const z=reason.split('Salary increased from EGP ')[1]||'',w=z.split(' to EGP '),last=(w[1]||'').split(' · ');
