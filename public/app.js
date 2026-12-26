@@ -10,9 +10,9 @@ base:['Base salary','المرتب الأساسي'],extraSick:['Extra sick days',
 reason:['Reason','السبب'],add:['Add','إضافة'],del:['Delete','حذف'],close:['Close month','إغلاق الشهر'],reopen:['Reopen','إعادة فتح'],paid:['Mark as paid','تسجيل الصرف'],isPaid:['Paid','تم الصرف'],closed:['Closed','مغلق'],dl:['Download','تحميل'],sure:['Are you sure?','هل أنت متأكد؟'],
 name:['Full name','الاسم بالكامل'],salary:['Monthly salary (EGP)','المرتب الشهري'],allow:['Annual leave days','أيام الإجازة السنوية'],usedA:['Annual days already used this year','أيام سنوية مستخدمة هذا العام'],usedS:['Sick days already used this year','أيام مرضية مستخدمة هذا العام'],payDay:['Payment day','يوم الصرف'],active:['Active','نشط'],save:['Save','حفظ'],
 day:['Daily','يومي'],week:['Weekly','أسبوعي'],month:['Monthly','شهري'],year:['Yearly','سنوي'],
-newPass:['New password (8+ characters)','كلمة مرور جديدة (8 أحرف على الأقل)'],change:['Change password','تغيير كلمة المرور'],backup:['Download backup','تحميل نسخة احتياطية'],history:['Change history','سجل التغييرات'],
+newPass:['New password (8+ characters)','كلمة مرور جديدة (8 أحرف على الأقل)'],change:['Change password','تغيير كلمة المرور'],backup:['Download backup','تحميل نسخة احتياطية'],history:['Change history','سجل التغييرات'],histTab:['History','السجل التاريخي'],employee:['Employee','الموظف'],selectMonth:['Select month','اختر الشهر'],dailyHistory:['Daily history','السجل اليومي'],monthlyHistory:['Monthly history','السجل الشهري'],employmentHistory:['Employment history','السجل الوظيفي'],noHistory:['No historical records for this selection.','لا توجد سجلات تاريخية لهذا الاختيار.'],historicalPayslip:['Historical payslip','قسيمة المرتب السابقة'],historicalOnly:['Archived workbook data (read-only)','بيانات مؤرشفة من ملف الإكسل (للقراءة فقط)'],
 noLate:['Late hours limit is 4 per month.','الحد 4 ساعات تأخير في الشهر.'],noLoan:['Loan limit is 2,000 per month.','حد السلفة 2000 في الشهر.'],noAnnual:['Not enough annual leave.','الرصيد لا يكفي.'],badSwap:['Pick your day off, at least 2 days ahead.','اختر يوم إجازتك قبلها بيومين على الأقل.'],monthClosed:['That month is closed.','هذا الشهر مغلق.'],pendingRequests:['Decide this month\'s requests first.','راجع طلبات الشهر أولاً.'],futureMonth:['That month has not started.','الشهر لم يبدأ بعد.'],cannotReopen:['Already paid, cannot reopen.','تم الصرف ولا يمكن الفتح.'],inactive:['Account is disabled.','الحساب موقوف.']};
-let lang=localStorage.lang||'en',me,tab='home',D={},month,rp={p:'month'},slips={};
+let lang=localStorage.lang||'en',me,tab='home',D={},month,rp={p:'month'},slips={},hUser='',hMonth='';
 const L=k=>T[k]?T[k][lang==='ar'?1:0]:k;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -38,6 +38,12 @@ async function load(){
  slips={};
  if(tab==='pay'){const list=me.is_manager?staff():[me];
   await Promise.all(list.map(async p=>slips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:month+'-01'}))))}
+ if(tab==='history'){
+  if(!hUser)hUser=me.is_manager?(staff()[0]?.id||''):me.id;
+  if(!hMonth)hMonth=closed.filter(c=>c.user_id===(me.is_manager?hUser:me.id)).map(c=>c.month.slice(0,7)).sort().at(-1)||month;
+  D.historySlips=await q(sb.from('closed_months').select('*').eq('user_id',me.is_manager?hUser:me.id).order('month',{ascending:false}));
+  if(me.is_manager){const [daily,monthly,employment]=await Promise.all([q(sb.from('legacy_daily_updates').select('*').order('source_row')),q(sb.from('legacy_monthly_snapshots').select('*').order('month_date',{ascending:false})),q(sb.from('legacy_employee_rows').select('*').order('source_row'))]);D.legacyDaily=daily;D.legacyMonthly=monthly;D.legacyEmployment=employment;}
+ }
  if(tab==='account'&&me.is_manager)D.log=await q(sb.from('audit_log').select('*').order('id',{ascending:false}).limit(40));
  render();
 }
@@ -70,6 +76,17 @@ function pay(){
   ${!me.is_manager?'':c?(c.paid_at?'':btn('month','paid',p.id,'mark_paid')+btn('month','reopen',p.id,'reopen_month')):`${btn('month','close',p.id,'close_month')}${fixedManager?'<p>Fixed monthly salary only. Variable payroll adjustments are disabled for this account.</p>':adj.map(a=>`<div>${L(a.kind)} ${a.amount}: ${esc(a.reason)} ${btn('del','del',a.id)}</div>`).join('')+(fixedManager?'':`<form data-f="adjust" data-id="${p.id}">${sel('kind',['bonus','deduction','delay','overtime','paid_salary'].map(k=>[k,L(k)]))}${inp('date','date','date',today(),'required')}${inp('amount','amount','number','','min="1" required')}${inp('reason','reason','text','','required')}<button>${L('add')}</button></form>`)}`}</section>`}).join('');
 }
 function staffTab(){return staff().map(p=>`<details><summary><b>${esc(p.full_name)}</b> · ${esc(p.job_title||'')} (${esc(p.username)})</summary><form data-f="staff" data-id="${p.id}">${inp('full_name','name','text',p.full_name,'required')}${inp('job_title','job_title','text',p.job_title||'')}${[['salary','salary'],['annual_days','allow'],['annual_used_before','usedA'],['sick_used_before','usedS'],['pay_day','payDay']].map(([k,l])=>inp(k,l,'number',p[k],'min="0" required')).join('')}<label>${L('off')}${sel('off_day',[0,1,2,3,4,5,6].map(i=>[i,dayName(i)]),p.off_day)}</label><label>${L('active')}${sel('active',[[true,'✓'],[false,'✗']],p.active)}</label><button>${L('save')}</button></form></details>`).join('')}
+function historyTab(){
+ const p=person(me.is_manager?hUser:me.id), monthRows=(D.historySlips||[]).filter(x=>x.month&&x.month.slice(0,7)===hMonth), snap=monthRows[0], lines=snap?.lines||[];
+ const daily=me.is_manager?(D.legacyDaily||[]).filter(x=>x.employee_name===p.full_name&&(String(x.date_text||'').includes(hMonth)||String(x.raw_data||'').includes(hMonth))):[];
+ const monthly=me.is_manager?(D.legacyMonthly||[]).filter(x=>x.employee_name===p.full_name&&x.month_date?.slice(0,7)===hMonth):[];
+ const employment=me.is_manager?(D.legacyEmployment||[]).filter(x=>x.employee_name===p.full_name):[];
+ const archived=arr=>arr.map(x=>'<section><b>'+esc(x.date_text||x.month_date||x.source_sheet||'')+'</b><br>'+esc(x.transaction_type||x.role||'')+(x.amount!=null?' · <bdi>'+esc(x.amount)+'</bdi>':'')+'<br>'+esc(x.comment||JSON.stringify(x.raw_data||{}))+'</section>').join('')||'<p>'+L('noHistory')+'</p>';
+ let out='<section>'; if(me.is_manager)out+='<label>'+L('employee')+sel('hUser',staff().map(x=>[x.id,x.full_name]),hUser,'data-c="hUser"')+'</label>'; else out+='<b>'+esc(me.full_name)+'</b>'; out+='<label>'+L('selectMonth')+'<input type="month" data-c="hMonth" value="'+esc(hMonth)+'"></label></section>';
+ out+='<h3>'+L('historicalPayslip')+'</h3>'; out+=snap?'<section><b>'+esc(p.full_name)+'</b> · '+esc(hMonth)+'<br>'+lines.map(l=>esc(L(l.item))+' '+esc(l.detail||'')+': <bdi>'+esc(l.value)+'</bdi>').join('<br>')+'<hr><b>'+L('net')+': <bdi>'+esc(snap.net)+'</bdi></b></section>':'<p>'+L('noHistory')+'</p>';
+ if(me.is_manager){out+='<h3>'+L('dailyHistory')+'</h3>'+archived(daily)+'<h3>'+L('monthlyHistory')+'</h3>'+archived(monthly)+'<h3>'+L('employmentHistory')+'</h3>'; out+=employment.map(x=>'<section><b>'+esc(x.employee_name)+'</b><br>'+esc(x.role||'')+' · '+esc(x.employment_status||'')+'<br>'+esc(x.start_date_text||'')+' → '+esc(x.end_date_text||'')+'<br>Start salary: <bdi>'+esc(x.start_salary??'—')+'</bdi></section>').join('')||'<p>'+L('noHistory')+'</p>';out+='<p><small>'+L('historicalOnly')+'</small></p>';}
+ return out;
+}
 function reports(){
  const d=new Date(rp.d),iso=x=>x.toISOString().slice(0,10);let a=rp.d,b=rp.d;
  if(rp.p==='week'){d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+1)%7);a=iso(d);d.setUTCDate(d.getUTCDate()+6);b=iso(d)}
@@ -86,8 +103,8 @@ function render(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
  const sw=`<button type="button" data-a="lang">${lang==='ar'?'English':'العربية'}</button>`;
  if(!me){$('app').innerHTML=sw+`<form data-f="login">${inp('u','user','text','','required autocapitalize="none" autocomplete="username"')}${inp('p','pass','password','','required autocomplete="current-password"')}<button>${L('in')}</button></form>`;return}
- const tabs=me.is_manager?['home','pay','staff','reports','account']:['home','pay','account'];
- $('app').innerHTML=sw+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t)}</button>`).join('')}</nav>`+({home,pay,staff:staffTab,reports,account})[tab]();
+ const tabs=me.is_manager?['home','pay','staff','history','reports','account']:['home','pay','history','account'];
+ $('app').innerHTML=sw+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t)}</button>`).join('')}</nav>`+({home,pay,staff:staffTab,history:historyTab,reports,account})[tab]();
  fields();
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
