@@ -330,6 +330,38 @@ input,select,textarea{min-width:0;max-width:100%}
 /* Keep interactive controls comfortable on touch screens without forcing desktop sizing */
 input,select,textarea,button{touch-action:manipulation}
 
+
+/* KUBU reports dashboard responsive controls */
+.reports-dashboard,.report-filter,.report-kpi-grid,.report-card{min-width:0;max-width:100%}
+.report-filter{
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.report-filter>*{min-width:0;max-width:100%}
+.report-filter>select,
+.report-filter>input,
+.report-filter label,
+.report-filter label input,
+.report-filter label select{
+ display:block;
+ width:100%;
+ min-width:0;
+ max-width:100%;
+ box-sizing:border-box;
+}
+.report-filter>select,
+.report-filter label input[type="date"]{
+ margin-inline:0;
+}
+.report-kpi-grid>*{min-width:0}
+@media(max-width:520px){
+ .report-filter{grid-template-columns:minmax(0,1fr)}
+ .report-filter h2,.report-filter>small{grid-column:1}
+ .report-filter>*{grid-column:1;min-width:0;width:100%}
+ .report-filter>select,
+ .report-filter label,
+ .report-filter label input[type="date"]{width:100%;min-width:0;max-width:100%}
+}
+
 </style>
 </head>
 <body>
