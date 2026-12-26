@@ -1,10 +1,12 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kubu HR</title>
 <meta name="theme-color" content="#d93a34">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#fbeeed;--card:#fff;--ink:#2b0d0b;--line:#efc3c0}
@@ -16,9 +18,25 @@ section,form{background:var(--card);border:1px solid var(--line);border-radius:1
 input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;width:100%;box-sizing:border-box;margin:4px 0}
 button{width:auto;background:#d93a34;border-color:#d93a34;color:#fff;font-weight:700;margin-inline-end:6px}
 nav button:not(.on){background:var(--card);color:var(--ink)}
-#msg{position:sticky;top:0;background:var(--card);font-weight:700;text-align:center}
+#msg{position:sticky;top:0;background:var(--card);font-weight:700;text-align:center;white-space:pre-wrap}
+#boot-error{display:none;background:#fff4f2;color:#8b1712;border:1px solid #d93a34;padding:14px;border-radius:12px;overflow-wrap:anywhere}
 </style>
-<header><img src="logo.jpg" alt="Kubu"></header>
-<main><p id="msg" role="status"></p><div id="app">…</div></main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="app.js"></script>
+</head>
+<body>
+<header><img src="/logo.jpg" alt="Kubu"></header>
+<main><p id="msg" role="status"></p><div id="boot-error" role="alert"></div><div id="app">Loading KUBU Staff…</div></main>
+<script>
+(function(){
+ const app=document.getElementById('app'),err=document.getElementById('boot-error');
+ function fail(message){err.style.display='block';err.textContent='KUBU Staff could not start. '+message+' Please refresh the page. The login screen has not loaded.';app.textContent='';}
+ window.addEventListener('error',function(e){if(e.message)fail(e.message);});
+ window.addEventListener('unhandledrejection',function(e){fail(e.reason&&e.reason.message?e.reason.message:String(e.reason||'Unknown startup error'));});
+ function loadScript(url){return new Promise(function(resolve,reject){var s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=function(){reject(new Error('Could not load '+url));};document.head.appendChild(s);});}
+ loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js')
+ .catch(function(){return loadScript('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');})
+ .then(function(){if(!window.supabase||!window.supabase.createClient)throw new Error('Supabase library loaded without its expected browser API');return loadScript('/app.js');})
+ .catch(function(e){fail(e.message||String(e));});
+})();
+</script>
+</body>
+</html>
