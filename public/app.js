@@ -209,7 +209,7 @@ async function resetEmployeePasswords(){
   const rows=Array.isArray(data?.credentials)?data.credentials:[];
   if(!rows.length)throw new Error('The reset did not return any credentials. Contact support before retrying.');
   const qv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const csv='\\uFEFF'+[['Employee','Username','Initial password'],...rows.map(r=>[r.full_name,r.username,r.password])].map(row=>row.map(qv).join(',')).join('\\r\\n');
+  const csv='\uFEFF'+[['Employee','Username','Initial password'],...rows.map(r=>[r.full_name,r.username,r.password])].map(row=>row.map(qv).join(',')).join('\r\n');
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='KUBU-Employee-Initial-Passwords.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
   await load();
