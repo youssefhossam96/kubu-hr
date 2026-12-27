@@ -158,7 +158,8 @@ test('weekly-rest schedule defaults respect the employee day off and weekly over
 test('weekly-rest monthly report includes correction movement and final balance', () => {
   assert.match(app, /weeklyCorrections/);
   assert.match(app, /closing=opening\+earned-taken\+corrections/);
-  assert.match(app, /reversed_at\.slice\(0,10\)/);
+  assert.match(app, /reversalDate\(r\)/);
+  assert.match(app, /timeZone:'Africa\/Cairo'/);
 });
 
 test('weekly-rest multi-day form validates the requested balance before confirmation', () => {
@@ -170,4 +171,12 @@ test('weekly-rest multi-day form validates the requested balance before confirma
 test('weekly-rest credits cannot be entered before the employee works the rest day', () => {
   assert.match(app, /scheduledRestDate<=today\(\)\?scheduledRestDate:''/);
   assert.match(weeklyRestMigration, /p_date>\(now\(\) at time zone 'Africa\/Cairo'\)::date/);
+});
+
+test('weekly schedule overrides keep an append-only audit history and are backed up', () => {
+  assert.match(weeklyRestMigration, /create table if not exists public\.weekly_rest_override_audit/);
+  assert.match(weeklyRestMigration, /insert into public\.weekly_rest_override_audit/);
+  assert.match(app, /D\.weeklyRestOverrideAudit=weeklyRestOverrideAudit/);
+  assert.match(app, /weeklyOverrideHistory/);
+  assert.match(app, /weekly_rest_override_audit/);
 });
