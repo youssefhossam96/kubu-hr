@@ -132,6 +132,7 @@ test('weekly-rest balances account for reversals and report monthly movement', (
   assert.match(app, /L\('weeklyEarned'\)/);
   assert.match(app, /L\('weeklyUsed'\)/);
   assert.match(app, /L\('weeklyClosing'\)/);
+  assert.match(app, /L\('weeklyCorrections'\)/);
 });
 
 test('weekly-rest ledger loads all pages rather than truncating carried balances', () => {
@@ -144,4 +145,5 @@ test('weekly-rest tab supports consecutive days and duplicate-safe cancellation'
   assert.match(app, /A weekly-rest credit is already recorded/);
   assert.match(weeklyRestMigration, /One or more selected dates already have a weekly-rest record/);
   assert.match(weeklyRestMigration, /where user_id=p_employee and reversed_at is null/);
+  assert.match(weeklyRestMigration, /weekly_rest_one_active_event_per_date/);
 });
