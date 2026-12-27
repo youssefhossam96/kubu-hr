@@ -195,6 +195,8 @@ test('employee swap requests must match the scheduled day and stay in the same w
   assert.match(weeklyRestAutomationMigration, /p_to>v_week_start\+6/);
   assert.match(weeklyRestAutomationMigration, /action_type\)\s*values\(r\.user_id,v_week_start,v_old_rest,r\.to_date/);
   assert.match(weeklyRestAutomationMigration, /Approved employee swap request/);
+  assert.match(weeklyRestAutomationMigration, /r\.start_date < \(now\(\) at time zone 'Africa\/Cairo'\)::date \+ 1/);
+  assert.match(weeklyRestAutomationMigration, /r\.to_date < \(now\(\) at time zone 'Africa\/Cairo'\)::date \+ 1/);
 });
 
 test('automatic weekly rest settlement is idempotent and duplicate-safe', () => {
