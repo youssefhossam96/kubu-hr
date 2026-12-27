@@ -512,7 +512,7 @@ document.addEventListener('submit',e=>{
    await load();say(L('staffTerminateSuccess'));return;
   }
   if(f==='editSalaryChange'){
-   const changeId=e.currentTarget.dataset.changeId,target=(D.salaryChanges||[]).find(x=>x.id===changeId&&x.user_id===id);
+   const changeId=form.dataset.changeId,target=(D.salaryChanges||[]).find(x=>x.id===changeId&&x.user_id===id);
    if(!target)throw new Error('Salary change record not found. Please refresh and try again.');
    const effective=String(v.effective_month||'');if(!/^\\d{4}-\\d{2}$/.test(effective))throw new Error('Choose a valid effective month.');
    const collision=(D.salaryChanges||[]).some(x=>x.user_id===id&&x.id!==target.id&&String(x.effective_month).slice(0,7)===effective);if(collision)throw new Error('Another salary change already exists for this employee and month.');
