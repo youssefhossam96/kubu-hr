@@ -12,6 +12,20 @@ test('application JavaScript parses without syntax errors', () => {
   assert.doesNotThrow(() => new Function(app));
 });
 
+test('employee request type switching safely handles information-only sections', () => {
+  const match = app.match(/function fields\\(\\)\\{[^}]*\\}/);
+  assert.ok(match, 'fields() helper should exist');
+  const dateInput = {disabled: false};
+  const infoOnly = {hidden: false, dataset: {for: 'accumulated_rest'}, querySelectorAll: () => []};
+  const dateSection = {hidden: false, dataset: {for: 'annual accumulated_rest'}, querySelectorAll: () => [dateInput]};
+  const form = {type: {value: 'accumulated_rest'}, querySelectorAll: () => [dateSection, infoOnly]};
+  const document = {querySelector: () => form};
+  new Function('document', match[0] + '; return fields();')(document);
+  assert.equal(dateSection.hidden, false);
+  assert.equal(dateInput.disabled, false);
+  assert.equal(infoOnly.hidden, false);
+});
+
 test('salary increase accepts a valid YYYY-MM starting month', () => {
   assert.match(app, /if\(!\/\^\\d\{4\}-\\d\{2\}\$\/\.test\(effective\)\)/);
   assert.equal(/^\d{4}-\d{2}$/.test('2026-12'), true);
