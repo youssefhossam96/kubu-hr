@@ -489,7 +489,7 @@ document.addEventListener('click',e=>{
   if(a==='weeklyRestReverse'){const entry=(D.weeklyRestLedger||[]).find(r=>String(r.id)===String(id));if(!entry||entry.reversed_at)throw new Error('This weekly-rest record is no longer available to cancel.');if(!confirm(lang==='ar'?'هل تريد إلغاء حركة رصيد الراحة هذه؟ سيتم تحديث الرصيد تلقائياً.':'Cancel this weekly-rest entry? The balance will be recalculated automatically.'))return;const note=prompt(lang==='ar'?'سبب الإلغاء (اختياري)':'Cancellation reason (optional)')||'';await q(sb.rpc('manage_weekly_rest',{p_action:'reverse',p_employee:entry.user_id,p_target_id:Number(id),p_note:note}));return L('weeklyDone');}
   if(a==='del')await q(sb.from('adjustments').delete().eq('id',id));
   if(a==='month')await q(sb.rpc(x,{p_user:id,p_month:month+'-01'}));
-  if(a==='backup'){const out={};for(const t of ['profiles','requests','adjustments','salary_changes','closed_months','audit_log','weekly_rest_ledger','weekly_rest_overrides','legacy_import_batches','legacy_employee_rows','legacy_daily_updates','legacy_monthly_snapshots']){out[t]=[];for(let i=0;;i+=1000){const d=await q(sb.from(t).select('*').range(i,i+999));out[t].push(...d);if(d.length<1000)break}}
+  if(a==='backup'){const out={};for(const t of ['profiles','requests','adjustments','salary_changes','closed_months','audit_log','weekly_rest_ledger','weekly_rest_overrides','weekly_rest_override_audit','legacy_import_batches','legacy_employee_rows','legacy_daily_updates','legacy_monthly_snapshots']){out[t]=[];for(let i=0;;i+=1000){const d=await q(sb.from(t).select('*').range(i,i+999));out[t].push(...d);if(d.length<1000)break}}
    save(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),`kubu-backup-${today()}.json`)}
  });
 });
