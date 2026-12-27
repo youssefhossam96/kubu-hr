@@ -35,7 +35,7 @@ test('already-paid bonuses are excluded from report bonus totals', () => {
 });
 
 test('manager and employee navigation remain role-separated', () => {
-  assert.match(app, /me\.is_manager\?\['home','pay','staff','history','reports','account'\]:\['home','pay','history','account'\]/);
+  assert.match(app, /me\.is_manager\?\['dashboard','home','managerNotifications','pay','staff','weeklyRest','history','reports','account'\]:\['home','pay','history','account'\]/);
 });
 
 test('new payslip download includes bilingual detail renderer and totals', () => {
@@ -113,3 +113,33 @@ function makeContext() {
   context.__drawn = drawn;
   return context;
 }
+
+test('weekly-rest management is a manager-only navigation tab', () => {
+  assert.match(app, /const tabs=me\.is_manager\?\[[^;]*'weeklyRest'/);
+  assert.match(app, /weeklyRest:weeklyRestTab/);
+});
+
+test('weekly-rest actions use the protected database RPC', () => {
+  assert.match(app, /sb\.rpc\('manage_weekly_rest'/);
+  assert.match(app, /p_action:action,p_employee:employee,p_date:date,p_week_start:weekStart,p_note:v\.note\|\|'',p_days:Number\(v\.days\|\|1\)/);
+  assert.match(app, /p_action:'reverse',p_employee:entry\.user_id,p_target_id:Number\(id\)/);
+});
+
+test('weekly-rest balances account for reversals and report monthly movement', () => {
+  assert.match(app, /r\.user_id===id&&!r\.reversed_at/);
+  assert.match(app, /L\('weeklyOpening'\)/);
+  assert.match(app, /L\('weeklyEarned'\)/);
+  assert.match(app, /L\('weeklyUsed'\)/);
+  assert.match(app, /L\('weeklyClosing'\)/);
+});
+
+test('weekly-rest ledger loads all pages rather than truncating carried balances', () => {
+  assert.match(app, /for\(let offset=0;;offset\+=1000\)/);
+  assert.match(app, /\.range\(offset,offset\+999\)/);
+});
+
+test('weekly-rest tab supports consecutive days and duplicate-safe cancellation', () => {
+  assert.match(app, /name="days" min="1" max="30"/);
+  assert.match(app, /A weekly-rest credit is already recorded/);
+  assert.match(app, /One or more selected dates already have a weekly-rest record/);
+});
