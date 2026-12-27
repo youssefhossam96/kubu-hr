@@ -179,5 +179,9 @@ test('weekly schedule overrides keep an append-only audit history and are backed
   assert.match(app, /D\.weeklyRestOverrideAudit=weeklyRestOverrideAudit/);
   assert.match(app, /weekly_rest_override_audit[\s\S]*?range\(offset,offset\+999\)/);
   assert.match(app, /weeklyOverrideHistory/);
+  assert.match(app, /managerName\(r\.changed_by\)/);
+  assert.match(app, /when\(r\.changed_at\)/);
+  assert.match(app, /managerName\(r\.created_by\)/);
+  assert.match(app, /managerName\(r\.reversed_by\)/);
   assert.match(app, /weekly_rest_override_audit/);
 });
