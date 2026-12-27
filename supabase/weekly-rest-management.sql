@@ -82,6 +82,9 @@ begin
    if p_date is null or p_week_start is null or extract(isodow from p_week_start)<>1 or p_date<p_week_start or p_date>p_week_start+6 then
      raise exception 'Choose the Monday week start and the worked rest day within that week.';
    end if;
+   if p_date>(now() at time zone 'Africa/Cairo')::date then
+     raise exception 'A weekly-rest credit can only be recorded after the employee has worked that rest day.';
+   end if;
    select rest_date into v_expected_rest from public.weekly_rest_overrides where user_id=p_employee and week_start=p_week_start;
    if v_expected_rest is null then v_expected_rest := p_week_start + ((v_profile.off_day+6)%7); end if;
    if p_date<>v_expected_rest then
