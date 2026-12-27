@@ -20,10 +20,8 @@ alter table public.weekly_rest_ledger
 
 drop index if exists public.weekly_rest_one_credit_per_workday;
 drop index if exists public.weekly_rest_one_use_per_restday;
-create unique index weekly_rest_one_credit_per_workday
- on public.weekly_rest_ledger(user_id,event_date) where event_type='earned' and reversed_at is null;
-create unique index weekly_rest_one_use_per_restday
- on public.weekly_rest_ledger(user_id,event_date) where event_type='used' and reversed_at is null;
+create unique index if not exists weekly_rest_one_active_event_per_date
+ on public.weekly_rest_ledger(user_id,event_date) where reversed_at is null;
 create index if not exists weekly_rest_ledger_user_date on public.weekly_rest_ledger(user_id,event_date desc);
 
 create table if not exists public.weekly_rest_overrides (
