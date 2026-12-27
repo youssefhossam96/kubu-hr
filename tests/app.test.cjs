@@ -247,3 +247,8 @@ test('accumulated-rest request type is allowed by the live-schema migration', ()
   assert.match(migration, /requests_type_check/);
   assert.match(migration, /'accumulated_rest'/);
 });
+
+test('weekly rest manager screen does not expose the confusing bulk accumulate-all action', () => {
+  assert.doesNotMatch(app, /accumulate_all|Accumulate all available days|ترحيل كل الأيام المتاحة/);
+  assert.match(app, /form\('accumulate',L\('weeklyAccumulate'\)/);
+});
