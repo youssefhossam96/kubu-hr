@@ -379,7 +379,7 @@ async function disablePush(){
 function account(){
  return `<section><h3>🔔 ${lang==='ar'?'إشعارات الجهاز':'Device notifications'}</h3><p>${L('pushHelp')}</p><button type="button" data-a="enablePush">${L('enablePush')}</button><button type="button" data-a="disablePush">${L('disablePush')}</button></section><form data-f="password">${inp('pw','newPass','password','','minlength="8" required')}<button>${L('change')}</button></form>`+(me.is_manager?`${btn('backup','backup')}<h2>${L('history')}</h2>`+(D.log||[]).map(l=>{const n=l.new_row||l.old_row,o=l.old_row||{};const diff=Object.keys(n).filter(k=>String(n[k])!==String(o[k])).map(k=>`${k}: ${l.old_row&&l.new_row?o[k]+' → ':''}${n[k]}`).filter(s=>!/(^|_)id:|lines|_by|_at/.test(s));return `<section><bdi dir="ltr">${l.done_at.slice(0,16).replace('T',' ')} UTC · ${esc(person(l.done_by).full_name)} · ${l.table_name} ${l.action} · ${esc(person(n.user_id||n.id).full_name)}<br>${esc(diff.join(', '))}</bdi></section>`}).join(''):'');
 }
-function fields(){const f=document.querySelector('[data-f=ask]');if(!f)return;const t=f.type.value;f.querySelectorAll('[data-for]').forEach(e=>{const on=e.dataset.for.split(' ').includes(t);e.hidden=!on;e.querySelector('input').disabled=!on})}
+function fields(){const f=document.querySelector('[data-f=ask]');if(!f)return;const t=f.type.value;f.querySelectorAll('[data-for]').forEach(e=>{const on=e.dataset.for.split(' ').includes(t);e.hidden=!on;e.querySelectorAll('input,select,textarea,button').forEach(control=>{control.disabled=!on})})}
 function adjustFields(form){
  const kind=form.elements.kind.value;
  form.querySelectorAll('[data-adjust-for]').forEach(el=>{
