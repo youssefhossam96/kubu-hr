@@ -36,17 +36,37 @@ create table if not exists public.weekly_rest_overrides (
  check (rest_date between week_start and week_start+6)
 );
 
+-- Keep an append-only record of every manager schedule change.
+create table if not exists public.weekly_rest_override_audit (
+ id bigint generated always as identity primary key,
+ user_id uuid not null references public.profiles(id) on delete restrict,
+ week_start date not null check (extract(isodow from week_start)=1),
+ old_rest_date date,
+ new_rest_date date not null,
+ note text not null default '',
+ changed_by uuid not null default auth.uid() references public.profiles(id),
+ changed_at timestamptz not null default now(),
+ check (new_rest_date between week_start and week_start+6),
+ check (old_rest_date is null or old_rest_date between week_start and week_start+6)
+);
+create index if not exists weekly_rest_override_audit_user_date
+ on public.weekly_rest_override_audit(user_id,changed_at desc);
+
 alter table public.weekly_rest_ledger enable row level security;
 alter table public.weekly_rest_overrides enable row level security;
+alter table public.weekly_rest_override_audit enable row level security;
 drop policy if exists weekly_rest_ledger_read on public.weekly_rest_ledger;
 create policy weekly_rest_ledger_read on public.weekly_rest_ledger for select to authenticated
  using (user_id=auth.uid() or public.is_manager());
 drop policy if exists weekly_rest_overrides_read on public.weekly_rest_overrides;
+drop policy if exists weekly_rest_override_audit_read on public.weekly_rest_override_audit;
+create policy weekly_rest_override_audit_read on public.weekly_rest_override_audit for select to authenticated using (user_id=auth.uid() or public.is_manager());
 create policy weekly_rest_overrides_read on public.weekly_rest_overrides for select to authenticated
  using (user_id=auth.uid() or public.is_manager());
 revoke insert,update,delete on public.weekly_rest_ledger from anon,authenticated;
 revoke insert,update,delete on public.weekly_rest_overrides from anon,authenticated;
-grant select on public.weekly_rest_ledger,public.weekly_rest_overrides to authenticated;
+revoke insert,update,delete on public.weekly_rest_override_audit from anon,authenticated;
+grant select on public.weekly_rest_ledger,public.weekly_rest_overrides,public.weekly_rest_override_audit to authenticated;
 
 drop function if exists public.manage_weekly_rest(text,uuid,date,date,text);
 drop function if exists public.manage_weekly_rest(text,uuid,date,date,text,integer);
@@ -72,6 +92,10 @@ begin
    if p_week_start is null or p_date is null or extract(isodow from p_week_start)<>1 or p_date<p_week_start or p_date>p_week_start+6 then
      raise exception 'Choose a Monday week start and a rest day within that week.';
    end if;
+   select rest_date into v_expected_rest from public.weekly_rest_overrides
+    where user_id=p_employee and week_start=p_week_start for update;
+   insert into public.weekly_rest_override_audit(user_id,week_start,old_rest_date,new_rest_date,note,changed_by)
+   values(p_employee,p_week_start,v_expected_rest,p_date,left(coalesce(p_note,''),500),auth.uid());
    insert into public.weekly_rest_overrides(user_id,week_start,rest_date,note,created_by)
    values(p_employee,p_week_start,p_date,left(coalesce(p_note,''),500),auth.uid())
    on conflict(user_id,week_start) do update set rest_date=excluded.rest_date,note=excluded.note,created_by=auth.uid(),created_at=now()
