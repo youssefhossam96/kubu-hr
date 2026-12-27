@@ -6,6 +6,7 @@ const vm = require('node:vm');
 
 const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
 const weeklyRestMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-management.sql'), 'utf8');
+const weeklyRestAutomationMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-automatic-and-swaps.sql'), 'utf8');
 
 test('application JavaScript parses without syntax errors', () => {
   assert.doesNotThrow(() => new Function(app));
@@ -168,9 +169,45 @@ test('weekly-rest multi-day form validates the requested balance before confirma
   assert.match(app, /Record '\+Number\(v\.days\|\|1\)\+' consecutive rest day/);
 });
 
-test('weekly-rest credits cannot be entered before the employee works the rest day', () => {
-  assert.match(app, /scheduledRestDate<=today\(\)\?scheduledRestDate:''/);
-  assert.match(weeklyRestMigration, /p_date>\(now\(\) at time zone 'Africa\/Cairo'\)::date/);
+test('weekly rest days settle automatically without manager worked-day marking', () => {
+  assert.match(app, /sb\.rpc\('sync_weekly_rest'\)/);
+  assert.doesNotMatch(app, /Mark worked rest day/);
+  assert.match(weeklyRestAutomationMigration, /create or replace function public\.sync_weekly_rest/);
+  assert.match(weeklyRestAutomationMigration, /Weekly rest entitlement/);
+  assert.match(weeklyRestAutomationMigration, /Scheduled weekly rest day taken automatically/);
+  assert.match(weeklyRestAutomationMigration, /source='weekly_schedule'/);
+  assert.match(weeklyRestAutomationMigration, /if v_accumulate then/);
+});
+
+test('manager can accumulate a scheduled rest day instead of deducting it', () => {
+  assert.match(app, /form\('accumulate',L\('weeklyAccumulate'\)/);
+  assert.match(app, /'override','accumulate','use'/);
+  assert.match(weeklyRestAutomationMigration, /p_action in \('override','accumulate'\)/);
+  assert.match(weeklyRestAutomationMigration, /accumulate=true/);
+  assert.match(weeklyRestAutomationMigration, /Scheduled rest day saved to accumulated balance/);
+});
+
+test('employee swap requests must match the scheduled day and stay in the same week', () => {
+  assert.match(app, /inp\('date','swapFrom','date',swapDefault/);
+  assert.match(app, /inp\('to','swapTo','date'/);
+  assert.match(weeklyRestAutomationMigration, /p_date<>v_scheduled_rest/);
+  assert.match(weeklyRestAutomationMigration, /p_to>v_week_start\+6/);
+  assert.match(weeklyRestAutomationMigration, /action_type\)\s*values\(r\.user_id,v_week_start,v_old_rest,r\.to_date/);
+  assert.match(weeklyRestAutomationMigration, /Approved employee swap request/);
+});
+
+test('automatic weekly rest settlement is idempotent and duplicate-safe', () => {
+  assert.match(weeklyRestAutomationMigration, /weekly_rest_one_active_entitlement_per_week/);
+  assert.match(weeklyRestAutomationMigration, /on conflict do nothing/);
+  assert.match(weeklyRestAutomationMigration, /where reversed_at is null/);
+  assert.match(weeklyRestAutomationMigration, /weekly_rest_one_active_event_per_date/);
+});
+
+test('weekly-rest actions remain manager-protected and employee swap decisions remain audited', () => {
+  assert.match(weeklyRestAutomationMigration, /if not public\.is_manager\(\) then raise exception 'Manager access required\.'/);
+  assert.match(weeklyRestAutomationMigration, /revoke all on function public\.sync_weekly_rest\(date\) from public,anon/);
+  assert.match(weeklyRestAutomationMigration, /action_type text not null default 'schedule_change'/);
+  assert.match(weeklyRestAutomationMigration, /'employee_swap'/);
 });
 
 test('weekly schedule overrides keep an append-only audit history and are backed up', () => {
