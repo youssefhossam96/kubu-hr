@@ -332,7 +332,7 @@ function reports(){
  const requests='<div class="report-row"><span>'+L('Pending')+'</span><b>'+pending.length+'</b></div>'+['Approved','Rejected','Pending'].map(st=>'<div class="report-row"><span>'+L(st)+'</span><b>'+req.filter(x=>x.status===st).length+'</b></div>').join('');
  const adjSummary=['bonus','deduction','delay','overtime'].map(k=>row(L(k),money(sum(adj,k)))).join('');
  const period=sel('p',['day','week','month','year'].map(k=>[k,L(k)]),rp.p,'data-c="p"')+'<label>'+L('date')+'<input type="date" data-c="d" value="'+rp.d+'"></label>';
- return '<div class="reports-dashboard"><section class="report-filter"><h2>'+(lang==='ar'?'لوحة التقارير':'Reports dashboard')+'</h2>'+period+'<small>'+a+' → '+b+'</small>'+(rp.p==='month'?'<button type="button" data-a="downloadPayroll">⬇ Download monthly payroll report</button>':'')+'<button type="button" data-a="toggleWeeklySchedule">📅 '+(lang==='ar'?'جدول العمل الأسبوعي':'Weekly work schedule')+'</button>'+'</section><div class="report-kpi-grid">'+kpi(lang==='ar'?'إجمالي صافي المرتبات':'Total net payroll',money(totalNet),people.length+' '+(lang==='ar'?'موظف':'employees'),'💰')+kpi(L('bonus'),money(bonus),lang==='ar'?'إجمالي المكافآت':'Total bonuses','🎁')+kpi(L('deduction'),money(deduction),lang==='ar'?'الخصومات والتأخيرات':'Deductions and lateness','➖')+kpi(L('overtime'),money(overtime),lang==='ar'?'الإضافي':'Extra hours','⏱️')+'</div>'+(rp.schedule?weeklyScheduleCard(rp.d,people,D.reqs||[]):'')+card(lang==='ar'?'ملخص التعديلات':'Adjustment summary',adjSummary)+card(lang==='ar'?'الطلبات والإجازات':'Requests and leave',requests)+card(lang==='ar'?'تفاصيل كل موظف':'Employee payroll breakdown',breakdown||'<p>'+L('none')+'</p>')+'</div>';
+ return '<div class="reports-dashboard"><section class="report-filter"><h2>'+(lang==='ar'?'لوحة التقارير':'Reports dashboard')+'</h2>'+period+'<small>'+a+' → '+b+'</small>'+(rp.p==='month'?'<button type="button" data-a="downloadPayroll">⬇ Download monthly payroll report</button><button type="button" data-a="downloadAllPayslips">⬇ Download all employees payslips (one PDF)</button>':'')+'<button type="button" data-a="toggleWeeklySchedule">📅 '+(lang==='ar'?'جدول العمل الأسبوعي':'Weekly work schedule')+'</button>'+'</section><div class="report-kpi-grid">'+kpi(lang==='ar'?'إجمالي صافي المرتبات':'Total net payroll',money(totalNet),people.length+' '+(lang==='ar'?'موظف':'employees'),'💰')+kpi(L('bonus'),money(bonus),lang==='ar'?'إجمالي المكافآت':'Total bonuses','🎁')+kpi(L('deduction'),money(deduction),lang==='ar'?'الخصومات والتأخيرات':'Deductions and lateness','➖')+kpi(L('overtime'),money(overtime),lang==='ar'?'الإضافي':'Extra hours','⏱️')+'</div>'+(rp.schedule?weeklyScheduleCard(rp.d,people,D.reqs||[]):'')+card(lang==='ar'?'ملخص التعديلات':'Adjustment summary',adjSummary)+card(lang==='ar'?'الطلبات والإجازات':'Requests and leave',requests)+card(lang==='ar'?'تفاصيل كل موظف':'Employee payroll breakdown',breakdown||'<p>'+L('none')+'</p>')+'</div>';
 }
 
 const KUBU_PUSH_VAPID_PUBLIC_KEY='BIFCfL9gL932uUZpd2XfAHblEAtTiKGOMhxHkd2uDxzsAkHNifbfd7DQHaFvppNR+W3oXh57yROteHdU43mTDAo=';
@@ -393,15 +393,15 @@ function render(){
  const af=document.querySelector('form[data-f=adjust]');if(af)adjustFields(af);
 }
 function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
-async function download(id){
+async function download(id,doc=null,monthOverride=null){
  const logoImg=new Image();logoImg.src=KUBU_LOGO;await logoImg.decode();
- const p=person(id),closed=D.closed.find(c=>c.user_id===id&&String(c.month).slice(0,7)===month),lines=closed?.lines||slips[id]||[];
+ const slipMonth=monthOverride||month,p=person(id),closed=D.closed.find(c=>c.user_id===id&&String(c.month).slice(0,7)===slipMonth),lines=closed?.lines||D.reportSlips?.[id]||slips[id]||[];
  const money=v=>new Intl.NumberFormat(lang==='ar'?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(Number(v)||0)+' EGP';
- const paymentDate=new Date(payrollPaymentDate(p.pay_day,month)+'T12:00:00').toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'long',year:'numeric'});
- const title='KUBU · '+p.full_name+' · '+month,meta=[p.job_title||'',(lang==='ar'?'تاريخ الصرف':'Payment date')+': '+paymentDate,(lang==='ar'?'الحالة':'Status')+': '+(closed?(closed.paid_at?(lang==='ar'?'تم الصرف':'Paid'):(lang==='ar'?'مغلق':'Closed')):(lang==='ar'?'مفتوح':'Open'))];
+ const paymentDate=new Date(payrollPaymentDate(p.pay_day,slipMonth)+'T12:00:00').toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'long',year:'numeric'});
+ const title='KUBU · '+p.full_name+' · '+slipMonth,meta=[p.job_title||'',(lang==='ar'?'تاريخ الصرف':'Payment date')+': '+paymentDate,(lang==='ar'?'الحالة':'Status')+': '+(closed?(closed.paid_at?(lang==='ar'?'تم الصرف':'Paid'):(lang==='ar'?'مغلق':'Closed')):(lang==='ar'?'مفتوح':'Open'))];
  const earningEntries=lines.filter(l=>Number(l.value)>0).map(l=>({label:L(l.item)+(l.detail?moneyDetail(l.item,l.detail):''),value:Number(l.value)||0}));
  const deductionEntries=lines.filter(l=>Number(l.value)<0).map(l=>({label:L(l.item)+(l.detail?moneyDetail(l.item,l.detail):''),value:Math.abs(Number(l.value)||0)}));
- const paidBonusEntries=(D.adj||[]).filter(a=>a.user_id===id&&String(a.date||'').slice(0,7)===month&&a.kind==='bonus'&&a.paid_already).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(a=>({label:(a.reason|| (lang==='ar'?'مكافأة':'Bonus'))+' · '+(lang==='ar'?'تاريخ الصرف: ':'Paid on: ')+new Date(a.date+'T12:00:00').toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'long',year:'numeric'}),value:Number(a.amount)||0}));
+ const paidBonusEntries=(D.adj||[]).filter(a=>a.user_id===id&&String(a.date||'').slice(0,7)===slipMonth&&a.kind==='bonus'&&a.paid_already).sort((a,b)=>String(a.date).localeCompare(String(b.date))).map(a=>({label:(a.reason|| (lang==='ar'?'مكافأة':'Bonus'))+' · '+(lang==='ar'?'تاريخ الصرف: ':'Paid on: ')+new Date(a.date+'T12:00:00').toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{day:'numeric',month:'long',year:'numeric'}),value:Number(a.amount)||0}));
  const entries=[{label:L('earnings'),section:true},...earningEntries,{label:L('totalEarnings'),value:earningEntries.reduce((n,x)=>n+x.value,0),total:true},{label:L('deductions'),section:true},...(deductionEntries.length?deductionEntries:[{label:L('noDeductions'),value:0}]),{label:L('totalDeductions'),value:deductionEntries.reduce((n,x)=>n+x.value,0),total:true},...(paidBonusEntries.length?[{label:lang==='ar'?'مكافآت تم صرفها بالفعل (لا تُضاف إلى صافي المرتب)':'Bonuses already paid (not added to net pay)',section:true},...paidBonusEntries]:[])];
  const totalEarned=earningEntries.reduce((n,x)=>n+x.value,0),totalDeductions=deductionEntries.reduce((n,x)=>n+x.value,0),net=totalEarned-totalDeductions;
  const width=1200,pad=72,lineH=48,wrap=(ctx,text,max)=>{const words=String(text??'').split(/\s+/),out=[];let line='';for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>max&&line){out.push(line);line=w}else line=test}if(line)out.push(line);return out};
@@ -416,8 +416,17 @@ async function download(id){
  y+=18;g.strokeStyle='#ead7d3';g.lineWidth=2;g.beginPath();g.moveTo(pad,y);g.lineTo(width-pad,y);g.stroke();y+=48;
  prepared.forEach(x=>{if(x.section){g.fillStyle='#f8efec';g.fillRect(pad,y-30,width-pad*2,52);g.fillStyle='#9f211d';g.font='bold 28px Arial';g.textAlign=lang==='ar'?'right':'left';g.direction=lang==='ar'?'rtl':'ltr';g.fillText(x.label[0],lang==='ar'?width-pad-12:pad+12,y+5);y+=48;return;}g.fillStyle='#594743';g.font='27px Arial';g.textAlign=lang==='ar'?'right':'left';g.direction=lang==='ar'?'rtl':'ltr';x.label.forEach(t=>{g.fillText(t,lang==='ar'?width-pad:pad,y);y+=lineH});g.fillStyle='#321b18';g.font='bold 28px Arial';g.textAlign=lang==='ar'?'left':'right';g.direction='ltr';g.fillText(money(x.value),lang==='ar'?pad:width-pad,y-lineH);g.textAlign=lang==='ar'?'right':'left';g.direction=lang==='ar'?'rtl':'ltr';y+=24;g.strokeStyle='#eee2df';g.beginPath();g.moveTo(pad,y);g.lineTo(width-pad,y);g.stroke();y+=28});
  g.fillStyle='#eaf5ed';g.fillRect(0,y,width,100);g.fillStyle='#205c39';g.font='bold 38px Arial';g.textAlign=lang==='ar'?'right':'left';g.direction=lang==='ar'?'rtl':'ltr';g.fillText((lang==='ar'?'صافي المرتب':'NET PAY'),lang==='ar'?width-pad:pad,y+64);g.textAlign=lang==='ar'?'left':'right';g.direction='ltr';g.fillText(money(net),lang==='ar'?pad:width-pad,y+64);
- c.toBlob(b=>save(b,'KUBU-payslip-'+p.username+'-'+month+'.png'),'image/png');
+ if(doc){if(doc.getNumberOfPages()>0)doc.addPage('a4','portrait');const pageW=doc.internal.pageSize.getWidth(),pageH=doc.internal.pageSize.getHeight(),scale=Math.min((pageW-12)/c.width,(pageH-12)/c.height),w=c.width*scale,h=c.height*scale;doc.addImage(c.toDataURL('JPEG',0.94),'JPEG',(pageW-w)/2,(pageH-h)/2,w,h,undefined,'FAST');}else c.toBlob(b=>save(b,'KUBU-payslip-'+p.username+'-'+slipMonth+'.png'),'image/png');
 }
+async function downloadAllPayslips(){
+ const slipMonth=rp.d.slice(0,7),people=staff().slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name)));
+ if(!people.length)throw new Error(lang==='ar'?'لا يوجد موظفون نشطون في الرواتب.':'No payroll-eligible employees found.');
+ const load=()=>new Promise((resolve,reject)=>{if(window.jspdf?.jsPDF)return resolve();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';s.onload=()=>window.jspdf?.jsPDF?resolve():reject(new Error('PDF library unavailable'));s.onerror=()=>reject(new Error('Could not load PDF generator'));document.head.appendChild(s)});
+ await load();const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ for(const p of people)await download(p.id,doc,slipMonth);
+ doc.save('KUBU-All-Employees-Payslips-'+slipMonth+'.pdf');
+}
+
 async function upload(file){
  const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
  c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
@@ -443,6 +452,7 @@ document.addEventListener('click',e=>{
  if(a==='disablePush')return run(async()=>{await disablePush();return L('pushDisabled')});
  if(a==='dl')return download(id);
  if(a==='downloadPayroll')return downloadPayrollReport();
+ if(a==='downloadAllPayslips')return downloadAllPayslips().catch(e=>say(e?.message||'Could not generate the combined payslip PDF.'));
  if(a==='downloadWeeklySchedule')return downloadWeeklyScheduleReport();
  if(a==='toggleWeeklySchedule'){rp.schedule=!rp.schedule;return render()}
  if(a==='report'){const w=open();return q(sb.storage.from('reports').createSignedUrl(D.reqs.find(r=>r.id==id).report_path,60)).then(d=>w.location=d.signedUrl).catch(e=>say(e.message))}
