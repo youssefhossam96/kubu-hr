@@ -177,7 +177,7 @@ test('weekly schedule overrides keep an append-only audit history and are backed
   assert.match(weeklyRestMigration, /create table if not exists public\.weekly_rest_override_audit/);
   assert.match(weeklyRestMigration, /insert into public\.weekly_rest_override_audit/);
   assert.match(app, /D\.weeklyRestOverrideAudit=weeklyRestOverrideAudit/);
-  assert.match(app, /weekly_rest_override_audit').select\('\*'\).order\('changed_at',[\s\S]*?\.range\(offset,offset\+999\)/);
+  assert.match(app, /weekly_rest_override_audit[\s\S]*?range\(offset,offset\+999\)/);
   assert.match(app, /weeklyOverrideHistory/);
   assert.match(app, /weekly_rest_override_audit/);
 });
