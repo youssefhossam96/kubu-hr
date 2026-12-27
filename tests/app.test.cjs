@@ -111,7 +111,7 @@ function makeContext() {
     supabase: { createClient() { return { auth: { async getSession() { return { data: { session: null } }; } } }; } }
   };
   vm.createContext(context);
-  vm.runInContext(app, context, { timeout: 3000 });
+  vm.runInContext(app + '\\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; };', context, { timeout: 3000 });
   context.__drawn = drawn;
   return context;
 }
