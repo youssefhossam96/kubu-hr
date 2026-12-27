@@ -13,14 +13,16 @@ test('application JavaScript parses without syntax errors', () => {
 });
 
 test('employee request type switching safely handles information-only sections', () => {
-  const match = app.match(/function fields\\(\\)\\{[^}]*\\}/);
-  assert.ok(match, 'fields() helper should exist');
+  const start = app.indexOf('function fields(){');
+  const end = app.indexOf('\\nfunction adjustFields', start);
+  assert.ok(start >= 0 && end > start, 'fields() helper should exist');
+  const helper = app.slice(start, end);
   const dateInput = {disabled: false};
   const infoOnly = {hidden: false, dataset: {for: 'accumulated_rest'}, querySelectorAll: () => []};
   const dateSection = {hidden: false, dataset: {for: 'annual accumulated_rest'}, querySelectorAll: () => [dateInput]};
   const form = {type: {value: 'accumulated_rest'}, querySelectorAll: () => [dateSection, infoOnly]};
   const document = {querySelector: () => form};
-  new Function('document', match[0] + '; return fields();')(document);
+  new Function('document', helper + '; return fields();')(document);
   assert.equal(dateSection.hidden, false);
   assert.equal(dateInput.disabled, false);
   assert.equal(infoOnly.hidden, false);
