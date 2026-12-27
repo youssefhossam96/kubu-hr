@@ -174,6 +174,7 @@ test('weekly rest days settle automatically without manager worked-day marking',
   assert.doesNotMatch(app, /Mark worked rest day/);
   assert.match(weeklyRestAutomationMigration, /create or replace function public\.sync_weekly_rest/);
   assert.match(weeklyRestAutomationMigration, /Weekly rest entitlement/);
+  assert.match(weeklyRestAutomationMigration, /'earned',v_rest_date,v_week_start/);
   assert.match(weeklyRestAutomationMigration, /Scheduled weekly rest day taken automatically/);
   assert.match(weeklyRestAutomationMigration, /source='weekly_schedule'/);
   assert.match(weeklyRestAutomationMigration, /if v_accumulate then/);
