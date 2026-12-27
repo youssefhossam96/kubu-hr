@@ -236,7 +236,7 @@ test('employee accumulated-rest request includes a required start-date field', (
 
 test('manager accumulated-rest scheduling validates employee, date and whole-day count', () => {
   assert.match(app, /data-f="managerAccumulatedRest"/);
-  assert.match(app, /Number\\.isInteger\\(days\\),days<1\\|\\|days>30/);
+  assert.match(app, /!Number\\.isInteger\\(days\\)\\|\\|days<1\\|\\|days>30/);
   assert.match(app, /create_manager_accumulated_rest/);
 });
 
