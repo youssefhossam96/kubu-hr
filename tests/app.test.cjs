@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 
 const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
+const weeklyRestMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-management.sql'), 'utf8');
 
 test('application JavaScript parses without syntax errors', () => {
   assert.doesNotThrow(() => new Function(app));
@@ -141,5 +142,6 @@ test('weekly-rest ledger loads all pages rather than truncating carried balances
 test('weekly-rest tab supports consecutive days and duplicate-safe cancellation', () => {
   assert.match(app, /name="days" min="1" max="30"/);
   assert.match(app, /A weekly-rest credit is already recorded/);
-  assert.match(app, /One or more selected dates already have a weekly-rest record/);
+  assert.match(weeklyRestMigration, /One or more selected dates already have a weekly-rest record/);
+  assert.match(weeklyRestMigration, /where user_id=p_employee and reversed_at is null/);
 });
