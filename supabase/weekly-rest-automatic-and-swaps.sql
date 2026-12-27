@@ -182,6 +182,9 @@ begin
        set rest_date=excluded.rest_date,note=excluded.note,created_by=auth.uid(),created_at=now(),accumulate=true
      returning id into v_row_id;
    else
+     if p_date < (now() at time zone 'Africa/Cairo')::date and p_date<>v_expected_rest then
+       raise exception 'A replacement rest day cannot be set in the past.';
+     end if;
      if v_expected_rest <= (now() at time zone 'Africa/Cairo')::date and p_date<>v_expected_rest then
        raise exception 'This scheduled rest day has already passed. Use the accumulate action if it should be saved.';
      end if;
@@ -202,6 +205,14 @@ begin
 
  elsif p_action='use' then
    if p_date is null or p_days is null or p_days<1 or p_days>30 then raise exception 'Choose a start date and between 1 and 30 days.'; end if;
+   if exists (
+     select 1 from generate_series(0,p_days-1) g(day_no)
+     join public.profiles p on p.id=p_employee
+     left join public.weekly_rest_overrides o on o.user_id=p_employee
+       and o.week_start=date_trunc('week',(p_date+g.day_no)::timestamp)::date
+     where p_date+g.day_no=coalesce(o.rest_date,
+       date_trunc('week',(p_date+g.day_no)::timestamp)::date+((p.off_day+6)%7))
+   ) then raise exception 'A scheduled weekly rest day is handled automatically. Do not record it as accumulated-rest usage.'; end if;
    select coalesce(sum(case when event_type='earned' then amount else -amount end),0)
      into v_balance from public.weekly_rest_ledger where user_id=p_employee and reversed_at is null;
    if v_balance<p_days then raise exception 'Not enough accumulated weekly-rest balance. Available: % day(s).',v_balance; end if;
