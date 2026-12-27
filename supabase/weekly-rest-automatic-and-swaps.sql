@@ -268,7 +268,7 @@ begin
    v_scheduled_rest:=coalesce(v_scheduled_rest,v_week_start+((me.off_day+6)%7));
    if p_to is null or p_to=p_date or p_date<>v_scheduled_rest
       or p_to<v_week_start or p_to>v_week_start+6
-      or p_date<cairo_today+2 or p_to<cairo_today+2 then
+      or p_date<cairo_today+2 or p_to<=cairo_today then
      raise exception 'badSwap';
    end if;
  end if;
