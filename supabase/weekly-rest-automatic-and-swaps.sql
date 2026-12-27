@@ -93,7 +93,7 @@ begin
         insert into public.weekly_rest_ledger
           (user_id,event_type,event_date,week_start,amount,note,created_by,source)
         values
-          (v_profile.id,'earned',v_week_start,v_week_start,1,
+          (v_profile.id,'earned',v_rest_date,v_week_start,1,
            'Weekly rest entitlement',auth.uid(),'weekly_entitlement')
         on conflict do nothing;
         if found then v_earned := v_earned + 1; end if;
