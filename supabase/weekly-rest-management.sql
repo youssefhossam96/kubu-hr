@@ -52,6 +52,16 @@ create table if not exists public.weekly_rest_override_audit (
 create index if not exists weekly_rest_override_audit_user_date
  on public.weekly_rest_override_audit(user_id,changed_at desc);
 
+-- Backfill schedule overrides that existed before audit logging was introduced.
+insert into public.weekly_rest_override_audit(user_id,week_start,old_rest_date,new_rest_date,note,changed_by,changed_at)
+select o.user_id,o.week_start,null,o.rest_date,o.note,o.created_by,o.created_at
+from public.weekly_rest_overrides o
+where not exists (
+ select 1 from public.weekly_rest_override_audit a
+ where a.user_id=o.user_id and a.week_start=o.week_start
+   and a.new_rest_date=o.rest_date and a.changed_at=o.created_at
+);
+
 alter table public.weekly_rest_ledger enable row level security;
 alter table public.weekly_rest_overrides enable row level security;
 alter table public.weekly_rest_override_audit enable row level security;
