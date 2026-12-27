@@ -381,9 +381,9 @@ function kubuBrandHeader(){return '<div style="display:flex;justify-content:cent
 function render(){
  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
  const sw=`<button type="button" data-a="lang">${lang==='ar'?'English':'العربية'}</button>`;
- if(!me){$('app').innerHTML=sw+kubuBrandHeader()+`<form data-f="login">${inp('u','user','text','','required autocapitalize="none" autocomplete="username"')}${inp('p','pass','password','','required autocomplete="current-password"')}<button>${L('in')}</button></form>`;return}
+ if(!me){$('app').innerHTML=kubuBrandHeader()+sw+`<form data-f="login">${inp('u','user','text','','required autocapitalize="none" autocomplete="username"')}${inp('p','pass','password','','required autocomplete="current-password"')}<button>${L('in')}</button></form>`;return}
  const tabs=me.is_manager?['dashboard','home','managerNotifications','pay','staff','history','reports','account']:['home','pay','history','account'];
- $('app').innerHTML=sw+kubuBrandHeader()+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t==='history'?'histTab':t==='dashboard'?'dashboard':t)}${t==='managerNotifications'&&(D.managerNotifications||[]).some(n=>!n.read_at)?' ('+(D.managerNotifications||[]).filter(n=>!n.read_at).length+')':''}</button>`).join('')}</nav>`+({dashboard,home,managerNotifications,pay,staff:staffTab,history:historyTab,reports,account})[tab]();
+ $('app').innerHTML=kubuBrandHeader()+sw+btn('out','out')+`<p><b>${esc(me.full_name)}</b></p><nav>${tabs.map(t=>`<button data-a="tab" data-x="${t}" class="${t===tab?'on':''}">${L(t==='history'?'histTab':t==='dashboard'?'dashboard':t)}${t==='managerNotifications'&&(D.managerNotifications||[]).some(n=>!n.read_at)?' ('+(D.managerNotifications||[]).filter(n=>!n.read_at).length+')':''}</button>`).join('')}</nav>`+({dashboard,home,managerNotifications,pay,staff:staffTab,history:historyTab,reports,account})[tab]();
  fields();
  const af=document.querySelector('form[data-f=adjust]');if(af)adjustFields(af);
 }
