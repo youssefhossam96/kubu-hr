@@ -50,6 +50,7 @@ grant select on public.weekly_rest_ledger,public.weekly_rest_overrides to authen
 
 drop function if exists public.manage_weekly_rest(text,uuid,date,date,text);
 drop function if exists public.manage_weekly_rest(text,uuid,date,date,text,integer);
+drop function if exists public.manage_weekly_rest(text,uuid,date,date,text,integer,bigint);
 create function public.manage_weekly_rest(
  p_action text,p_employee uuid,p_date date default null,p_week_start date default null,
  p_note text default '',p_days integer default 1,p_target_id bigint default null
