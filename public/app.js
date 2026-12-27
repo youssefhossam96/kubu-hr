@@ -264,7 +264,16 @@ function downloadPayrollReport(){
   doc.save('KUBU-Payroll-'+month+'.pdf');
  }).catch(e=>{alert('Could not create the PDF. Please check your internet connection and try again.');console.error(e)});
 }
+function isWeeklyScheduleEmployee(p){
+ const name=String(p.full_name||'').trim().toLocaleLowerCase().replace(/\\s+/g,' ');
+ const role=String(p.job_title||'').trim().toLocaleLowerCase();
+ if(['ahmed sabry','youssef dmerdo'].includes(name))return false;
+ if(p.is_manager===true||p.role==='manager')return false;
+ if(/manager|designer|مدير|مصمم/.test(role))return false;
+ return true;
+}
 function weeklyScheduleCard(selectedDate,people,requests){
+ people=(people||[]).filter(isWeeklyScheduleEmployee);
  const selected=new Date(selectedDate+'T12:00:00'),start=new Date(selected);start.setDate(start.getDate()-start.getDay());
  const dates=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d.toISOString().slice(0,10)});
  const approved=(requests||[]).filter(r=>r.status==='Approved'&&['annual','sick','unpaid','swap'].includes(r.type));
@@ -277,7 +286,7 @@ function weeklyScheduleCard(selectedDate,people,requests){
 function downloadWeeklyScheduleReport(){
  const selected=new Date(rp.d+'T12:00:00'),start=new Date(selected);start.setDate(start.getDate()-start.getDay());
  const dates=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d.toISOString().slice(0,10)});
- const ar=lang==='ar',people=staff().filter(p=>String(p.full_name||'').trim().toLowerCase()!=='ahmed sabry').slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name))),approved=(D.reqs||[]).filter(r=>r.status==='Approved'&&['annual','sick','unpaid','swap'].includes(r.type));
+ const ar=lang==='ar',people=staff().filter(isWeeklyScheduleEmployee).slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name))),approved=(D.reqs||[]).filter(r=>r.status==='Approved'&&['annual','sick','unpaid','swap'].includes(r.type));
  const w=ar?{title:'جدول العمل الأسبوعي',employee:'الموظف',workdays:'أيام العمل',working:'عمل',off:'إجازة أسبوعية',swap:'إجازة أسبوعية / تبديل',annual:'إجازة سنوية',sick:'إجازة مرضية',unpaid:'إجازة بدون أجر',legend:'دليل الحالات',week:'الأسبوع',generated:'تاريخ الإنشاء',total:'الإجمالي',workTotal:'أيام العمل',offTotal:'الإجازة الأسبوعية',annualTotal:'الإجازة السنوية',sickTotal:'الإجازة المرضية',unpaidTotal:'إجازة بدون أجر'}:{title:'Weekly Work Schedule',employee:'Employee',workdays:'Work days',working:'Working',off:'Weekly off',swap:'Weekly off / swap',annual:'Annual leave',sick:'Sick leave',unpaid:'Unpaid leave',legend:'Legend',week:'Week',generated:'Generated',total:'TOTAL',workTotal:'Working days',offTotal:'Weekly off',annualTotal:'Annual leave',sickTotal:'Sick leave',unpaidTotal:'Unpaid leave'};
  const range=r=>{const from=String(r.start_date||'').slice(0,10);let to=String(r.to_date||'').slice(0,10);if(!to&&from&&r.type!=='swap'){const d=new Date(from+'T12:00:00');d.setDate(d.getDate()+Math.max(0,Math.ceil(Number(r.amount)||1)-1));to=d.toISOString().slice(0,10)}return {from,to:to||from}};
  const status=(p,date)=>{const r=approved.find(x=>x.user_id===p.id&&(x.type==='swap'?String(x.new_date||x.to_date||x.start_date||'').slice(0,10)===date:(range(x).from&&date>=range(x).from&&date<=range(x).to)));if(r)return r.type==='swap'?'swap':r.type;return Number(p.off_day)===new Date(date+'T12:00:00').getDay()?'off':'working'};
