@@ -128,6 +128,15 @@ test('weekly-rest actions use the protected database RPC', () => {
   assert.match(app, /p_action:'reverse',p_employee:entry\.user_id,p_target_id:Number\(id\)/);
 });
 
+test('weekly-rest manager forms hide the technical Monday field and derive it from the selected date', () => {
+  assert.doesNotMatch(app, /name="week_start"/);
+  assert.match(app, /weeklyNewRestDate/);
+  assert.match(app, /weeklySaveDate/);
+  assert.match(app, /weeklyUseStart/);
+  assert.match(app, /const action=form\.dataset\.action,[\s\S]*?weekStart=\(\(\)=>\{const d=new Date\(date\+'T12:00:00'\)/);
+  assert.match(app, /managerLeaveForm=[\s\S]*?name="employee_id" value="'.*?weeklyRestEmployee/);
+});
+
 test('weekly-rest balances account for reversals and report monthly movement', () => {
   assert.match(app, /r\.user_id===id&&!r\.reversed_at/);
   assert.match(app, /L\('weeklyOpening'\)/);
