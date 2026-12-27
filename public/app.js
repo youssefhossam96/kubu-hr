@@ -512,10 +512,10 @@ document.addEventListener('submit',e=>{
    await load();say(L('staffTerminateSuccess'));return;
   }
   if(f==='editSalaryChange'){
-   const changeId=form.dataset.changeId,target=(D.salaryChanges||[]).find(x=>x.id===changeId&&x.user_id===id);
+   const changeId=form.dataset.changeId,target=(D.salaryChanges||[]).find(x=>String(x.id)===String(changeId)&&String(x.user_id)===String(id));
    if(!target)throw new Error('Salary change record not found. Please refresh and try again.');
    const effective=String(v.effective_month||'');if(!/^\\d{4}-\\d{2}$/.test(effective))throw new Error('Choose a valid effective month.');
-   const collision=(D.salaryChanges||[]).some(x=>x.user_id===id&&x.id!==target.id&&String(x.effective_month).slice(0,7)===effective);if(collision)throw new Error('Another salary change already exists for this employee and month.');
+   const collision=(D.salaryChanges||[]).some(x=>x.user_id===id&&String(x.id)!==String(target.id)&&String(x.effective_month).slice(0,7)===effective);if(collision)throw new Error('Another salary change already exists for this employee and month.');
    const prior=(D.salaryChanges||[]).filter(x=>x.user_id===id&&x.id!==target.id&&String(x.effective_month).slice(0,7)<effective).sort((a,b)=>String(b.effective_month).localeCompare(String(a.effective_month)))[0];
    const employee=person(id),oldSalary=prior?Number(prior.new_salary):Number(employee.salary)||0,newSalary=Number(target.new_salary);
    if(!Number.isFinite(newSalary)||newSalary<=oldSalary)throw new Error('This date would place the increase before a higher salary. Adjust the month or salary history first.');
