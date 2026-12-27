@@ -264,6 +264,37 @@ function downloadPayrollReport(){
   doc.save('KUBU-Payroll-'+month+'.pdf');
  }).catch(e=>{alert('Could not create the PDF. Please check your internet connection and try again.');console.error(e)});
 }
+function weeklyScheduleCard(start,end,people,requests){
+ const dates=[];for(let d=new Date(start+'T12:00:00');d<=new Date(end+'T12:00:00');d.setDate(d.getDate()+1))dates.push(d.toISOString().slice(0,10));
+ const annual=requests.filter(r=>r.type==='annual'&&r.status==='Approved');
+ const status=(p,date)=>{
+  if(Number(p.off_day)===new Date(date+'T12:00:00').getDay())return 'off';
+  const leave=annual.some(r=>{if(r.user_id!==p.id)return false;const from=String(r.start_date||'').slice(0,10);let to=String(r.to_date||'').slice(0,10);if(!to&&from){const d=new Date(from+'T12:00:00');d.setDate(d.getDate()+Math.max(0,Math.ceil(Number(r.amount)||1)-1));to=d.toISOString().slice(0,10)}return from&&date>=from&&date<=to});
+  return leave?'leave':'work';
+ };
+ const labels=dates.map(d=>new Date(d+'T12:00:00').toLocaleDateString(lang==='ar'?'ar-EG':'en-GB',{weekday:'short',day:'2-digit',month:'short'}));
+ const rows=people.map(p=>'<tr><th>'+esc(p.full_name)+'</th>'+dates.map(d=>{const st=status(p,d),label=st==='off'?(lang==='ar'?'إجازة أسبوعية':'Weekly off'):st==='leave'?(lang==='ar'?'إجازة سنوية':'Annual leave'):(lang==='ar'?'عمل':'Working');return '<td><span class="schedule-status '+st+'">'+label+'</span></td>'}).join('')+'</tr>').join('');
+ const head='<tr><th>'+(lang==='ar'?'الموظف':'Employee')+'</th>'+labels.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>';
+ return card(lang==='ar'?'جدول العمل الأسبوعي':'Weekly work schedule','<p class="schedule-legend"><span class="work">● '+(lang==='ar'?'يعمل':'Working')+'</span> <span class="off">● '+(lang==='ar'?'إجازة أسبوعية':'Weekly off')+'</span> <span class="leave">● '+(lang==='ar'?'إجازة سنوية معتمدة':'Approved annual leave')+'</span></p><div class="schedule-table-wrap"><table class="schedule-table"><thead>'+head+'</thead><tbody>'+(rows||'<tr><td colspan="8">'+L('none')+'</td></tr>')+'</tbody></table></div><style>.schedule-table-wrap{overflow-x:auto}.schedule-table{width:100%;border-collapse:collapse;min-width:760px;font-size:12px}.schedule-table th,.schedule-table td{padding:9px 7px;border-bottom:1px solid #ead7d3;text-align:center;white-space:nowrap}.schedule-table th:first-child{text-align:start;position:sticky;inset-inline-start:0;background:#faf5f3}.schedule-status{display:inline-block;border-radius:8px;padding:5px 7px;font-size:11px;font-weight:700}.schedule-status.work{background:#e8f4eb;color:#24633b}.schedule-status.off{background:#fff0e9;color:#9c422b}.schedule-status.leave{background:#eaf2fa;color:#285d89}.schedule-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px}.schedule-legend .work{color:#24633b}.schedule-legend .off{color:#9c422b}.schedule-legend .leave{color:#285d89}</style>');
+}
+function downloadWeeklyScheduleReport(){
+ const selected=new Date(rp.d+'T12:00:00'),start=new Date(selected);start.setDate(start.getDate()-((start.getDay()+6)%7));
+ const dates=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(start.getDate()+i);return d.toISOString().slice(0,10)});
+ const people=staff().slice().sort((a,b)=>String(a.full_name).localeCompare(String(b.full_name))),annual=(D.reqs||[]).filter(r=>r.type==='annual'&&r.status==='Approved');
+ const status=(p,date)=>{
+  if(Number(p.off_day)===new Date(date+'T12:00:00').getDay())return 'off';
+  const leave=annual.some(r=>{if(r.user_id!==p.id)return false;const from=String(r.start_date||'').slice(0,10);let to=String(r.to_date||'').slice(0,10);if(!to&&from){const d=new Date(from+'T12:00:00');d.setDate(d.getDate()+Math.max(0,Math.ceil(Number(r.amount)||1)-1));to=d.toISOString().slice(0,10)}return from&&date>=from&&date<=to});
+  return leave?'leave':'work';
+ };
+ const load=()=>new Promise((resolve,reject)=>{if(window.jspdf?.jsPDF)return resolve();const el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js';el.onload=()=>window.jspdf?.jsPDF?resolve():reject(new Error('PDF library unavailable'));el.onerror=()=>reject(new Error('Could not load PDF generator'));document.head.appendChild(el)});
+ load().then(()=>{
+  const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),left=10,right=W-10,widths=[49,30,30,30,30,30,30,30,18],headers=['Employee',...dates.map(d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'short'})),'Work days'];
+  const header=()=>{doc.setFillColor(49,19,16);doc.rect(0,0,W,29,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('KUBU | Weekly Work Schedule',left,13);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Week: '+dates[0]+' to '+dates[6]+'     Generated: '+new Date().toLocaleDateString('en-GB'),left,22);doc.setFillColor(217,58,52);doc.rect(left,34,right-left,11,'F');doc.setFont('helvetica','bold');doc.setFontSize(7);let x=left;headers.forEach((h,i)=>{doc.text(h,x+1.5,41,{maxWidth:widths[i]-3});x+=widths[i]});return 53};
+  let y=header(),work=0,off=0,leave=0;
+  rowsLoop: for(let i=0;i<people.length;i++){const p=people[i],states=dates.map(d=>status(p,d));if(y>H-22){doc.addPage();y=header()}if(i%2===0){doc.setFillColor(250,245,243);doc.rect(left,y-6,right-left,10,'F')}let x=left;const vals=[p.full_name,...states.map(v=>v==='off'?'WEEKLY OFF':v==='leave'?'ANNUAL LEAVE':'WORKING'),String(states.filter(v=>v==='work').length)];vals.forEach((v,k)=>{if(k>0&&k<8){const st=states[k-1];doc.setTextColor(...(st==='off'?[150,65,43]:st==='leave'?[37,94,132]:[35,105,65]))}else doc.setTextColor(43,30,27);doc.setFont('helvetica',k===0||k===8?'bold':'normal');doc.setFontSize(k===0?7.2:6.2);doc.text(doc.splitTextToSize(String(v||''),widths[k]-3)[0]||'',x+1.5,y,{maxWidth:widths[k]-3});x+=widths[k]});doc.setDrawColor(232,220,216);doc.line(left,y+3,right,y+3);y+=10;work+=states.filter(v=>v==='work').length;off+=states.filter(v=>v==='off').length;leave+=states.filter(v=>v==='leave').length;}
+  if(y>H-18){doc.addPage();y=header()}doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(35,65,50);doc.text('Legend: WORKING = scheduled to work   |   WEEKLY OFF = regular weekly day off   |   ANNUAL LEAVE = approved annual leave',left,y+8);doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(90,80,75);doc.text('Scheduled working days: '+work+'     Weekly days off: '+off+'     Annual leave days: '+leave,left,y+14);doc.save('KUBU-Weekly-Work-Schedule-'+dates[0]+'.pdf');
+ }).catch(e=>{alert('Could not create the PDF. Please check your internet connection and try again.');console.error(e)});
+}
 function reports(){
  const d=new Date(rp.d+'T12:00:00'),iso=x=>x.toISOString().slice(0,10);let a=rp.d,b=rp.d;
  if(rp.p==='week'){d.setDate(d.getDate()-((d.getDay()+6)%7));a=iso(d);d.setDate(d.getDate()+6);b=iso(d)}
@@ -289,7 +320,7 @@ function reports(){
  const requests='<div class="report-row"><span>'+L('Pending')+'</span><b>'+pending.length+'</b></div>'+['Approved','Rejected','Pending'].map(st=>'<div class="report-row"><span>'+L(st)+'</span><b>'+req.filter(x=>x.status===st).length+'</b></div>').join('');
  const adjSummary=['bonus','deduction','delay','overtime'].map(k=>row(L(k),money(sum(adj,k)))).join('');
  const period=sel('p',['day','week','month','year'].map(k=>[k,L(k)]),rp.p,'data-c="p"')+'<label>'+L('date')+'<input type="date" data-c="d" value="'+rp.d+'"></label>';
- return '<div class="reports-dashboard"><section class="report-filter"><h2>'+(lang==='ar'?'لوحة التقارير':'Reports dashboard')+'</h2>'+period+'<small>'+a+' → '+b+'</small>'+(rp.p==='month'?'<button type="button" data-a="downloadPayroll">⬇ Download monthly payroll report</button>':'')+'</section><div class="report-kpi-grid">'+kpi(lang==='ar'?'إجمالي صافي المرتبات':'Total net payroll',money(totalNet),people.length+' '+(lang==='ar'?'موظف':'employees'),'💰')+kpi(L('bonus'),money(bonus),lang==='ar'?'إجمالي المكافآت':'Total bonuses','🎁')+kpi(L('deduction'),money(deduction),lang==='ar'?'الخصومات والتأخيرات':'Deductions and lateness','➖')+kpi(L('overtime'),money(overtime),lang==='ar'?'الإضافي':'Extra hours','⏱️')+'</div>'+card(lang==='ar'?'ملخص التعديلات':'Adjustment summary',adjSummary)+card(lang==='ar'?'الطلبات والإجازات':'Requests and leave',requests)+card(lang==='ar'?'تفاصيل كل موظف':'Employee payroll breakdown',breakdown||'<p>'+L('none')+'</p>')+'</div>';
+ return '<div class="reports-dashboard"><section class="report-filter"><h2>'+(lang==='ar'?'لوحة التقارير':'Reports dashboard')+'</h2>'+period+'<small>'+a+' → '+b+'</small>'+(rp.p==='month'?'<button type="button" data-a="downloadPayroll">⬇ Download monthly payroll report</button>':'')+(rp.p==='week'?'<button type="button" data-a="downloadWeeklySchedule">⬇ Download weekly work schedule PDF</button>':'')+'</section><div class="report-kpi-grid">'+kpi(lang==='ar'?'إجمالي صافي المرتبات':'Total net payroll',money(totalNet),people.length+' '+(lang==='ar'?'موظف':'employees'),'💰')+kpi(L('bonus'),money(bonus),lang==='ar'?'إجمالي المكافآت':'Total bonuses','🎁')+kpi(L('deduction'),money(deduction),lang==='ar'?'الخصومات والتأخيرات':'Deductions and lateness','➖')+kpi(L('overtime'),money(overtime),lang==='ar'?'الإضافي':'Extra hours','⏱️')+'</div>'+(rp.p==='week'?weeklyScheduleCard(a,b,people,D.reqs||[]):'')+card(lang==='ar'?'ملخص التعديلات':'Adjustment summary',adjSummary)+card(lang==='ar'?'الطلبات والإجازات':'Requests and leave',requests)+card(lang==='ar'?'تفاصيل كل موظف':'Employee payroll breakdown',breakdown||'<p>'+L('none')+'</p>')+'</div>';
 }
 
 const KUBU_PUSH_VAPID_PUBLIC_KEY='BIFCfL9gL932uUZpd2XfAHblEAtTiKGOMhxHkd2uDxzsAkHNifbfd7DQHaFvppNR+W3oXh57yROteHdU43mTDAo=';
@@ -394,6 +425,7 @@ document.addEventListener('click',e=>{
  if(a==='disablePush')return run(async()=>{await disablePush();return L('pushDisabled')});
  if(a==='dl')return download(id);
  if(a==='downloadPayroll')return downloadPayrollReport();
+ if(a==='downloadWeeklySchedule')return downloadWeeklyScheduleReport();
  if(a==='report'){const w=open();return q(sb.storage.from('reports').createSignedUrl(D.reqs.find(r=>r.id==id).report_path,60)).then(d=>w.location=d.signedUrl).catch(e=>say(e.message))}
  if((a==='del'||a==='month')&&!confirm(L('sure')))return;
 
