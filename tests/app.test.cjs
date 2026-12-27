@@ -186,6 +186,8 @@ test('manager can accumulate a scheduled rest day instead of deducting it', () =
   assert.match(weeklyRestAutomationMigration, /p_action in \('override','accumulate'\)/);
   assert.match(weeklyRestAutomationMigration, /accumulate=true/);
   assert.match(weeklyRestAutomationMigration, /Scheduled rest day saved to accumulated balance/);
+  assert.match(weeklyRestAutomationMigration, /A scheduled weekly rest day is handled automatically/);
+  assert.match(weeklyRestAutomationMigration, /A replacement rest day cannot be set in the past/);
 });
 
 test('employee swap requests must match the scheduled day and stay in the same week', () => {
