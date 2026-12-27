@@ -227,3 +227,21 @@ test('weekly schedule overrides keep an append-only audit history and are backed
   assert.match(app, /managerName\(r\.reversed_by\)/);
   assert.match(app, /weekly_rest_override_audit/);
 });
+
+
+test('employee accumulated-rest request includes a required start-date field', () => {
+  assert.match(app, /data-for="annual sick unpaid late accumulated_rest"[^>]*>[\\s\\S]*?inp\\('date','date','date'/);
+  assert.match(app, /data-for="annual sick unpaid accumulated_rest"[^>]*>[\\s\\S]*?inp\\('days','days','number'/);
+});
+
+test('manager accumulated-rest scheduling validates employee, date and whole-day count', () => {
+  assert.match(app, /data-f="managerAccumulatedRest"/);
+  assert.match(app, /Number\\.isInteger\\(days\\),days<1\\|\\|days>30/);
+  assert.match(app, /create_manager_accumulated_rest/);
+});
+
+test('accumulated-rest request type is allowed by the live-schema migration', () => {
+  const migration = fs.readFileSync(path.join(__dirname, '../supabase/allow-accumulated-rest-request-type.sql'), 'utf8');
+  assert.match(migration, /requests_type_check/);
+  assert.match(migration, /'accumulated_rest'/);
+});
