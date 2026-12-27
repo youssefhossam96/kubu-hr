@@ -147,3 +147,21 @@ test('weekly-rest tab supports consecutive days and duplicate-safe cancellation'
   assert.match(weeklyRestMigration, /where user_id=p_employee and reversed_at is null/);
   assert.match(weeklyRestMigration, /weekly_rest_one_active_event_per_date/);
 });
+
+test('weekly-rest schedule defaults respect the employee day off and weekly override', () => {
+  assert.match(app, /Number\(selected\.off_day\|\|0\)/);
+  assert.match(app, /currentOverride\?\.rest_date\|\|defaultRestDate/);
+  assert.match(weeklyRestMigration, /p_date<>v_expected_rest/);
+});
+
+test('weekly-rest monthly report includes correction movement and final balance', () => {
+  assert.match(app, /weeklyCorrections/);
+  assert.match(app, /closing=opening\+earned-taken\+corrections/);
+  assert.match(app, /reversed_at\.slice\(0,10\)/);
+});
+
+test('weekly-rest multi-day form validates the requested balance before confirmation', () => {
+  assert.match(app, /Number\.isInteger\(days\)/);
+  assert.match(app, /if\(available<days\)/);
+  assert.match(app, /Record '\+Number\(v\.days\|\|1\)\+' consecutive rest day/);
+});
