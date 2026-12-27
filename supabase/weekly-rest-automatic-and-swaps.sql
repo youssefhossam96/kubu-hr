@@ -330,6 +330,8 @@ begin
        where o.user_id=r.user_id and o.week_start=v_week_start for update;
      v_old_rest:=coalesce(v_old_rest,v_week_start+((v_off_day+6)%7));
      if r.start_date<>v_old_rest or r.to_date is null
+        or r.start_date < (now() at time zone 'Africa/Cairo')::date + 1
+        or r.to_date < (now() at time zone 'Africa/Cairo')::date + 1
         or r.to_date<v_week_start or r.to_date>v_week_start+6 or r.to_date=r.start_date then
        raise exception 'The requested weekly-rest swap is no longer valid. Ask the employee to submit it again.';
      end if;
