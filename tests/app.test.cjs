@@ -96,8 +96,8 @@ function makeContext() {
   const msgNode = { textContent: '' };
   const anchor = { click() {} };
   const document = {
-    documentElement: {},
-    addEventListener() {},
+    documentElement: {}, hidden: false, activeElement: null,
+    addEventListener() {}, querySelectorAll() { return []; },
     getElementById(id) { return id === 'app' ? appNode : msgNode; },
     createElement(tag) {
       if (tag === 'canvas') return { width: 0, height: 0, getContext() { return fakeCtx; }, toBlob(cb) { cb(new Blob(['test'])); } };
