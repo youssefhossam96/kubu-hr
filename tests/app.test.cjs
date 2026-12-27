@@ -166,3 +166,8 @@ test('weekly-rest multi-day form validates the requested balance before confirma
   assert.match(app, /if\(available<days\)/);
   assert.match(app, /Record '\+Number\(v\.days\|\|1\)\+' consecutive rest day/);
 });
+
+test('weekly-rest credits cannot be entered before the employee works the rest day', () => {
+  assert.match(app, /scheduledRestDate<=today\(\)\?scheduledRestDate:''/);
+  assert.match(weeklyRestMigration, /p_date>\(now\(\) at time zone 'Africa\/Cairo'\)::date/);
+});
