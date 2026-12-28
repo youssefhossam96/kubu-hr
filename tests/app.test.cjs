@@ -218,6 +218,15 @@ test('weekly-rest schedule defaults respect the employee day off and weekly over
   assert.match(weeklyRestMigration, /p_date<>v_expected_rest/);
 });
 
+test('monthly payroll PDF groups employees by payment date and prints a net cash subtotal per day', () => {
+  assert.match(app, /const groups=\[\.\.\.new Map\(rows\.map\(r=>\[r\[8\]/);
+  assert.match(app, /PAYMENT DAY — /);
+  assert.match(app, /PAYMENT DAY NET TOTAL/);
+  assert.match(app, /groupNet\+=n\(row\[6\]\)/);
+  assert.match(app, /doc\.text\(fmt\(groupNet\),right-2,y/);
+  assert.match(app, /doc\.save\('KUBU-Payroll-'/);
+});
+
 test('weekly-rest monthly report includes correction movement and final balance', () => {
   assert.match(app, /weeklyCorrections/);
   assert.match(app, /const priorCorrections=movement\.filter\(r=>r\.reversed_at&&r\.event_date<monthStart/);
