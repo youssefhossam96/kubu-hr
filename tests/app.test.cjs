@@ -21,6 +21,12 @@ test('manager payslips include a quick daily bonus or deduction form for the sel
   assert.match(app, /name="paid_already"/);
 });
 
+test('quick deduction uses the entered amount instead of the legacy day-based deduction calculator', () => {
+  assert.match(app, /<form data-f="adjust" data-quick="true" data-id=/);
+  assert.match(app, /disciplinary=kind==='deduction'&&form\.dataset\.quick!=='true'/);
+  assert.match(app, /if\(!Number\.isFinite\(amount\)\|\|amount<=0\)throw new Error/);
+});
+
 test('application JavaScript parses without syntax errors', () => {
   assert.doesNotThrow(() => new Function(app));
 });
