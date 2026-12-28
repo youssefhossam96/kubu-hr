@@ -231,13 +231,20 @@ begin
     end if;
 
     if exists (
+      select 1 from public.weekly_rest_ledger l
+      where l.user_id=p_employee and l.event_date=v_date and l.reversed_at is null
+    ) then
+      raise exception 'This date already has an active weekly-rest ledger entry.';
+    end if;
+
+    if exists (
       select 1 from public.requests r
-      where r.user_id=p_employee and r.type='annual'
+      where r.user_id=p_employee and r.type in ('annual','sick','unpaid','accumulated_rest')
         and r.status not in ('Rejected','Cancelled')
         and r.start_date<=v_date
         and coalesce(r.to_date,r.start_date+(greatest(1,ceil(r.amount)::integer)-1))>=v_date
     ) then
-      raise exception 'An annual-leave request already exists for %.',v_date;
+      raise exception 'A leave request already exists for %.',v_date;
     end if;
 
     v_error := public.limit_error(p_employee,'annual',v_date,1,null);
