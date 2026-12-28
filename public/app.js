@@ -183,7 +183,7 @@ function weeklyRestTab(){
  const cells=Array.from({length:totalCells},(_,i)=>{
   const date=addDays(gridStart,i),inMonth=date>=monthStart&&date<monthEnd;
   if(!inMonth)return '<div class="weekly-calendar-empty" aria-hidden="true"></div>';
-  const rest=draft.includes(date),annual=annualDraft.includes(date),alreadyAnnual=existingAnnual.has(date),past=date<=today();
+  const rest=draft.includes(date),annual=annualDraft.includes(date),alreadyAnnual=existingAnnual.has(date),past=date<today();
   const cls=rest?(past?'rest-past':'rest-future'):annual?'annual-draft':alreadyAnnual?'annual-existing':'';
   const label=rest?(past?(ar?'يوم راحة سابق':'Past rest day'):(ar?'يوم راحة قادم':'Upcoming rest day')):annual?(ar?'إجازة سنوية جديدة':'New annual leave'):alreadyAnnual?(ar?'إجازة سنوية مسجلة':'Recorded annual leave'):(ar?'يوم عمل':'Working day');
   const disabled=alreadyAnnual?' disabled':'';
@@ -542,7 +542,7 @@ async function run(fn){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const {a,id,x}=b.dataset;
- if(a==='weeklyCalendarDay'){const date=b.dataset.date;if(!date||!weeklyCalendarKey)return;if(weeklyCalendarMode==='annual'){if(weeklyCalendarDraftRest.includes(date)||[...(D.reqs||[])].some(r=>r.user_id===weeklyRestEmployee&&r.type==='annual'&&r.status==='Approved'&&r.start_date<=date&&(r.to_date||r.start_date)>=date))return;if(weeklyCalendarDraftAnnual.includes(date))weeklyCalendarDraftAnnual=weeklyCalendarDraftAnnual.filter(d=>d!==date);else weeklyCalendarDraftAnnual=[...weeklyCalendarDraftAnnual,date];}else{if(weeklyCalendarDraftAnnual.includes(date))return;if(weeklyCalendarDraftRest.includes(date))weeklyCalendarDraftRest=weeklyCalendarDraftRest.filter(d=>d!==date);else{const week=mondayOfCalendar(date);weeklyCalendarDraftRest=weeklyCalendarDraftRest.filter(d=>mondayOfCalendar(d)!==week);weeklyCalendarDraftRest=[...weeklyCalendarDraftRest,date];}}return render();}
+ if(a==='weeklyCalendarDay'){const date=b.dataset.date;if(!date||!weeklyCalendarKey)return;if(weeklyCalendarMode==='annual'){if(weeklyCalendarDraftRest.includes(date))return;if(weeklyCalendarDraftAnnual.includes(date))weeklyCalendarDraftAnnual=weeklyCalendarDraftAnnual.filter(d=>d!==date);else weeklyCalendarDraftAnnual=[...weeklyCalendarDraftAnnual,date];}else{if(weeklyCalendarDraftAnnual.includes(date))return;if(weeklyCalendarDraftRest.includes(date))weeklyCalendarDraftRest=weeklyCalendarDraftRest.filter(d=>d!==date);else{const week=mondayOfCalendar(date);weeklyCalendarDraftRest=weeklyCalendarDraftRest.filter(d=>mondayOfCalendar(d)!==week);weeklyCalendarDraftRest=[...weeklyCalendarDraftRest,date];}}return render();}
  if(a==='weeklyCalendarMode'){weeklyCalendarMode=x==='annual'?'annual':'rest';return render();}
  if(a==='weeklyCalendarMonth'){const d=new Date(weeklyRestMonth+'-01T12:00:00');d.setMonth(d.getMonth()+(x==='next'?1:-1));weeklyRestMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');weeklyCalendarKey='';return render();}
 
