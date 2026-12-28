@@ -202,8 +202,8 @@ begin
     values
       (p_employee,auth.uid(),'annual_leave_manager_scheduled',
        'Annual leave scheduled by your manager','تم تحديد إجازة سنوية بواسطة المدير',
-       'Your manager recorded '+v_date::text+' as one day of annual leave. Your annual balance has been updated.',
-       'قام المدير بتسجيل '+v_date::text+' كيوم إجازة سنوية. تم تحديث رصيد إجازاتك السنوية.',
+       'Your manager recorded '||v_date::text||' as one day of annual leave. Your annual balance has been updated.',
+       'قام المدير بتسجيل '||v_date::text||' كيوم إجازة سنوية. تم تحديث رصيد إجازاتك السنوية.',
        jsonb_build_object('request_id',v_request_id,'date',v_date,'days',1));
 
     v_annual_added := v_annual_added+1;
