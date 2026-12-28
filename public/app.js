@@ -97,7 +97,7 @@ function reqCard(r){
  }
  if(mine&&r.status==='Proposed')act=btn('reply','yes',r.id,1)+btn('reply','decl',r.id,0);
 
- if(me.is_manager&&!mine&&['loan','annual'].includes(r.type)&&r.status==='Approved')act+=btn('cancelApproved','cancelRequest',r.id);
+ if(me.is_manager&&!mine&&['loan','annual','unpaid'].includes(r.type)&&r.status==='Approved')act+=btn('cancelApproved','cancelRequest',r.id);
  const statusClass=String(r.status||'').toLowerCase(),typeIcons={annual:'🌴',accumulated_rest:'🗓️',sick:'🩺',unpaid:'📅',late:'⏰',swap:'🔄',loan:'💰'};
  const dateLine=r.to_date?'<bdi>'+r.start_date+'</bdi> → <bdi>'+r.to_date+'</bdi>':'<bdi>'+r.start_date+'</bdi>';
  const amountLine=r.type==='loan'?`💵 ${L('requestedAmount')}: ${Number(r.amount||0).toLocaleString()} EGP${r.status==='Approved'&&r.new_amount!=null?` · ${L('approvedAmount')}: ${Number(r.new_amount).toLocaleString()} EGP`:''}`:(r.type==='swap'?'':(ar?'الكمية':'Amount')+': '+r.amount);
