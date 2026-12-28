@@ -381,7 +381,8 @@ test('calendar marks today as a past/current rest day, not an upcoming rest day'
 test('monthly earned and taken totals exclude reversed ledger events and closing uses net movements', () => {
   assert.match(app, /event_type==='earned'&&!r\.reversed_at&&r\.event_date>=monthStart/);
   assert.match(app, /event_type==='used'&&!r\.reversed_at&&r\.event_date>=monthStart/);
-  assert.match(app, /const closing=opening\+earned-taken;/);
+  assert.match(app, /const priorCorrections=movement\.filter\(r=>r\.reversed_at&&r\.event_date<monthStart/);
+  assert.match(app, /const closing=opening\+earned-taken\+priorCorrections;/);
 });
 
 test('monthly calendar renders each eligible weekly rest day across re-employment periods', () => {
