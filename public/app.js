@@ -511,7 +511,7 @@ document.addEventListener('submit',e=>{
   if(f==='adjust'){
    const employee=D.people.find(p=>p.id===id);
    
-   const kind=v.kind,overtime=kind==='overtime',late=kind==='delay',disciplinary=kind==='deduction'&&form.dataset.quick!=='true',loan=kind==='loan';
+   const kind=v.kind,overtime=kind==='overtime',late=kind==='delay',disciplinary=kind==='deduction',loan=kind==='loan';
    let amount=overtime?Number(v.hours)*Number(v.hourly_rate):Number(v.amount);
    const prior=(D.adj||[]).filter(a=>a.user_id===id&&a.kind==='delay'&&String(a.date).slice(0,7)===String(v.date).slice(0,7)&&a.date<=v.date&&Number(a.hours)<=1&&Number(a.amount)<=0.01).reduce((n,a)=>n+(Number(a.hours)||0),0);
    if(late){const h=Number(v.hours),remaining=Math.max(0,4-prior);if(![0.5,1,1.5,2,2.5].includes(h))throw new Error('Choose a valid late-arrival duration.');const free=h<=1&&h<=remaining;amount=free?0.01:Math.round(effectiveSalary(employee,String(v.date).slice(0,7))/30*(h>2?1:0.5));}
