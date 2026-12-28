@@ -27,7 +27,7 @@ test('application JavaScript parses without syntax errors', () => {
 
 test('employee request type switching safely handles information-only sections', () => {
   const start = app.indexOf('function fields(){');
-  const end = app.indexOf('\\nfunction adjustFields', start);
+  const end = app.indexOf('\nfunction adjustFields', start);
   assert.ok(start >= 0 && end > start, 'fields() helper should exist');
   const helper = app.slice(start, end);
   const dateInput = {disabled: false};
