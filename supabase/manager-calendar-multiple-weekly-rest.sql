@@ -144,7 +144,8 @@ begin
     where user_id=p_employee and reversed_at is null;
   select count(*) into v_required_uses
     from jsonb_array_elements_text(p_rest_dates) d(value)
-   where not (d.value::date>v_today and
+   where not exists(select 1 from public.weekly_rest_ledger l where l.user_id=p_employee and l.event_type='used' and l.event_date=d.value::date and l.reversed_at is null)
+     and not (d.value::date>v_today and
      (select count(*) from jsonb_array_elements_text(p_rest_dates) x(value)
        where date_trunc('week',x.value::date::timestamp)=date_trunc('week',d.value::date::timestamp))=1);
   if v_balance<v_required_uses then
@@ -155,7 +156,8 @@ begin
   select p_employee,'used',d.value::date,date_trunc('week',d.value::date::timestamp)::date,
          1,coalesce(nullif(v_note,''),'Manager calendar rest day'),auth.uid(),'calendar'
     from jsonb_array_elements_text(p_rest_dates) d(value)
-   where not (d.value::date>v_today and
+   where not exists(select 1 from public.weekly_rest_ledger l where l.user_id=p_employee and l.event_type='used' and l.event_date=d.value::date and l.reversed_at is null)
+     and not (d.value::date>v_today and
      (select count(*) from jsonb_array_elements_text(p_rest_dates) x(value)
        where date_trunc('week',x.value::date::timestamp)=date_trunc('week',d.value::date::timestamp))=1)
    order by d.value::date;
