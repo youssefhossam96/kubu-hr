@@ -448,3 +448,16 @@ test('payroll adjustment dropdown defaults to deduction', () => {
 test('weekly-rest calendar includes previously recorded earned rest days even in the launch partial week', () => {
   assert.match(app, /rows\.some\(r=>r\.user_id===weeklyRestEmployee&&r\.event_type==='earned'&&r\.event_date===date&&!r\.reversed_at\)\|\|periodRules\.some/);
 });
+
+test('manager calendar supports annual, sick and unpaid leave using one shared leave record flow', () => {
+  assert.match(app, /data-x="sick"/);
+  assert.match(app, /data-x="unpaid"/);
+  assert.match(app, /manager_record_calendar_leave/);
+  assert.match(app, /p_type:weeklyCalendarMode,p_dates:leaveDates/);
+  assert.match(app, /r\.type==='sick'&&r\.status==='Approved'&&String\(r\.start_date\)\.startsWith\(year\)/);
+});
+
+test('weekly work schedule reads manager-entered and employee-approved leave from approved requests', () => {
+  assert.match(app, /const approved=\(requests\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
+  assert.match(app, /const approved=\(D\.reqs\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
+});
