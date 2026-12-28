@@ -145,7 +145,7 @@ function weeklyRestTab(){
   let firstWeek=mondayOf(start);if(firstWeek<start)firstWeek=addDays(firstWeek,7);
   return {start,firstWeek,end:p.end_date||null};
  });
- const employmentEligible=date=>periodRules.some(p=>mondayOf(date)>=p.firstWeek&&date>=p.start&&(!p.end||date<=p.end));
+ const employmentEligible=date=>rows.some(r=>r.user_id===weeklyRestEmployee&&r.event_type==='earned'&&r.event_date===date&&!r.reversed_at)||periodRules.some(p=>mondayOf(date)>=p.firstWeek&&date>=p.start&&(!p.end||date<=p.end));
  const defaultForWeek=week=>addDays(week,(Number(selected.off_day||0)+6)%7);
  const scheduledForMonth=()=>{
   const result=[],first=mondayOf(monthStart),last=mondayOf(addDays(monthEnd,-1));
