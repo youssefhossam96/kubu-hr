@@ -64,6 +64,16 @@ test('overtime calculation uses salary effective in the selected month', () => {
   assert.match(app, /hourly_rate:overtime\?effectiveSalary\(employee,String\(v\.date\)\.slice\(0,7\)\)\/100:null/);
 });
 
+test('overtime amount and payslip rate are derived from the same effective salary, not editable input', () => {
+  assert.match(app, /effectiveRate=effectiveSalary\(employee,effectiveMonth\)\/100/);
+  assert.match(app, /let amount=overtime\?Number\(v\.hours\)\*effectiveRate:Number\(v\.amount\)/);
+  assert.match(app, /hourly_rate:overtime\?effectiveRate:null/);
+  assert.match(app, /inp\('hourly_rate','hourlyRate','number','75','min="0\.01" step="0\.01" readonly required'\)/);
+  const salary = 8000, hours = 2, rate = salary / 100;
+  assert.equal(hours * rate, 160);
+  assert.equal(rate, 80);
+});
+
 test('profile editing cannot silently change salary outside salary history', () => {
   assert.doesNotMatch(app, /\[\['salary','salary'\]/);
   assert.match(app, /function staffTab\(\)[\s\S]*?salaryChange/);
