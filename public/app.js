@@ -185,7 +185,8 @@ function weeklyRestTab(){
  const earned=movement.filter(r=>r.event_type==='earned'&&!r.reversed_at&&r.event_date>=monthStart&&r.event_date<monthEnd).reduce((n,r)=>n+Number(r.amount),0);
  const taken=movement.filter(r=>r.event_type==='used'&&!r.reversed_at&&r.event_date>=monthStart&&r.event_date<monthEnd).reduce((n,r)=>n+Number(r.amount),0);
  const corrections=movement.filter(r=>r.reversed_at&&reversalDate(r)>=monthStart&&reversalDate(r)<monthEnd).reduce((n,r)=>n+(r.event_type==='earned'?-Number(r.amount):Number(r.amount)),0);
- const closing=opening+earned-taken;
+ const priorCorrections=movement.filter(r=>r.reversed_at&&r.event_date<monthStart&&reversalDate(r)>=monthStart&&reversalDate(r)<monthEnd).reduce((n,r)=>n+(r.event_type==='earned'?-Number(r.amount):Number(r.amount)),0);
+ const closing=opening+earned-taken+priorCorrections;
  const annualUsedBefore=Number(selected.used_before_year)===year?Number(selected.annual_used_before||0):0;
  const annualTaken=(D.reqs||[]).filter(r=>r.user_id===weeklyRestEmployee&&r.type==='annual'&&!['Rejected','Cancelled'].includes(r.status)&&String(r.start_date||'').slice(0,4)===String(year)).reduce((n,r)=>n+(Number(r.amount)||0),0);
  const annualRemaining=Math.max(0,Number(selected.annual_days||0)-annualUsedBefore-annualTaken);
