@@ -10,11 +10,11 @@ const weeklyRestAutomationMigration = fs.readFileSync(path.join(__dirname, '../s
 const weeklyRestCalendarMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-monthly-calendar.sql'), 'utf8');
 const weeklyRestPartialWeekCorrection = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-partial-launch-week-correction.sql'), 'utf8');
 
-test('manager portal defaults to payslips while preserving an explicitly selected tab', () => {
-  assert.match(app, /me=person\(session\.user\.id\);if\(me\.is_manager&&tab==='home'\)tab='pay';/);
+test('manager Requests tab remains selected after navigation and reload', () => {
   assert.match(app, /const tabs=me\.is_manager\?\['dashboard','home','managerNotifications','pay'/);
+  assert.doesNotMatch(app, /me=person\(session\.user\.id\);if\(me\.is_manager&&tab==='home'\)tab='pay';/);
+  assert.match(app, /if\(a==='tab'\)\{tab=x;/);
 });
-
 test('manager payroll adjustment is the full existing adjustment form at the top, not a duplicate quick form', () => {
   const picker = app.indexOf('const picker=me.is_manager?');
   const panel = app.indexOf('const adjustmentForm=me.is_manager?', picker);
