@@ -220,7 +220,7 @@ test('weekly-rest schedule defaults respect the employee day off and weekly over
 
 test('weekly-rest monthly report includes correction movement and final balance', () => {
   assert.match(app, /weeklyCorrections/);
-  assert.match(app, /closing=opening\+earned-taken\+corrections/);
+  assert.match(app, /closing=opening\+earned-taken;/);
   assert.match(app, /reversalDate\(r\)/);
   assert.match(app, /timeZone:'Africa\/Cairo'/);
 });
@@ -229,6 +229,10 @@ test('weekly-rest multi-day form validates the requested balance before confirma
   assert.match(app, /Number\.isInteger\(days\)/);
   assert.match(app, /if\(available<days\)/);
   assert.match(app, /Record '\+Number\(v\.days\|\|1\)\+' consecutive rest day/);
+});
+
+test('automatic weekly-rest settlement skips the partial feature-launch week', () => {
+  assert.match(weeklyRestAutomationMigration, /if v_week_start < v_start_date then[\s\S]*?v_week_start := v_week_start \+ 7/);
 });
 
 test('weekly rest days settle automatically without manager worked-day marking', () => {
