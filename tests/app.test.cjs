@@ -15,7 +15,7 @@ test('manager portal defaults to payslips while preserving an explicitly selecte
 
 test('manager payslips include a quick daily bonus or deduction form for the selected employee', () => {
   assert.match(app, /Quick daily bonus or deduction/);
-  assert.match(app, /data-f="adjust" data-id="\'+quickEmployee\.id\+'"/);
+  assert.match(app, /data-f="adjust" data-quick="true" data-id=/);
   assert.match(app, /\['bonus',L\('bonus'\)\],\['deduction',L\('deduction'\)\]/);
   assert.match(app, /quickEmployee\?'<section class="pay-quick-entry"/);
   assert.match(app, /name="paid_already"/);
