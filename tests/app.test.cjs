@@ -164,7 +164,7 @@ function makeContext() {
     supabase: { createClient() { return { auth: { async getSession() { return { data: { session: null } }; } } }; } }
   };
   vm.createContext(context);
-  vm.runInContext(app + '\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; }; globalThis.__weeklyRestTab = weeklyRestTab; globalThis.__setWeeklyRestData = (data,employee,monthValue) => { D=data; weeklyRestEmployee=employee; weeklyRestMonth=monthValue; weeklyCalendarKey=''; };', context, { timeout: 3000 });
+  vm.runInContext(app + '\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; }; globalThis.__weeklyRestTab = weeklyRestTab; globalThis.__setWeeklyRestData = (data,employee,monthValue) => { D=data; weeklyRestEmployee=employee; weeklyRestMonth=monthValue; weeklyCalendarKey=0; };', context, { timeout: 3000 });
   context.__drawn = drawn;
   return context;
 }
