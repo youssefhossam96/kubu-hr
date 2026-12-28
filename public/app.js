@@ -182,10 +182,10 @@ function weeklyRestTab(){
  const reversalDate=r=>r.reversed_at?new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.reversed_at)):'';
  const net=r=>r.event_type==='earned'?Number(r.amount):-Number(r.amount);
  const opening=movement.filter(r=>r.event_date<monthStart&&(!r.reversed_at||reversalDate(r)>=monthStart)).reduce((n,r)=>n+net(r),0);
- const earned=movement.filter(r=>r.event_type==='earned'&&r.event_date>=monthStart&&r.event_date<monthEnd).reduce((n,r)=>n+Number(r.amount),0);
- const taken=movement.filter(r=>r.event_type==='used'&&r.event_date>=monthStart&&r.event_date<monthEnd).reduce((n,r)=>n+Number(r.amount),0);
+ const earned=movement.filter(r=>r.event_type==='earned'&&!r.reversed_at&&r.event_date>=monthStart&&r.event_date<monthEnd).reduce((n,r)=>n+Number(r.amount),0);
+ const taken=movement.filter(r=>r.event_type==='used'&&!r.reversed_at&&r.event_date>=monthStart&&r.event_date<monthEnd).reduce((n,r)=>n+Number(r.amount),0);
  const corrections=movement.filter(r=>r.reversed_at&&reversalDate(r)>=monthStart&&reversalDate(r)<monthEnd).reduce((n,r)=>n+(r.event_type==='earned'?-Number(r.amount):Number(r.amount)),0);
- const closing=opening+earned-taken+corrections;
+ const closing=opening+earned-taken;
  const annualUsedBefore=Number(selected.used_before_year)===year?Number(selected.annual_used_before||0):0;
  const annualTaken=(D.reqs||[]).filter(r=>r.user_id===weeklyRestEmployee&&r.type==='annual'&&!['Rejected','Cancelled'].includes(r.status)&&String(r.start_date||'').slice(0,4)===String(year)).reduce((n,r)=>n+(Number(r.amount)||0),0);
  const annualRemaining=Math.max(0,Number(selected.annual_days||0)-annualUsedBefore-annualTaken);
@@ -194,7 +194,7 @@ function weeklyRestTab(){
  const cells=Array.from({length:totalCells},(_,i)=>{
   const date=addDays(gridStart,i),inMonth=date>=monthStart&&date<monthEnd;
   if(!inMonth)return '<div class="weekly-calendar-empty" aria-hidden="true"></div>';
-  const rest=draft.includes(date),annual=annualDraft.includes(date),alreadyAnnual=existingAnnual.has(date),past=date<today();
+  const rest=draft.includes(date),annual=annualDraft.includes(date),alreadyAnnual=existingAnnual.has(date),past=date<=today();
   const eligible=employmentEligible(date);
   const cls=!eligible?'out-of-employment':rest?(past?'rest-past':'rest-future'):annual?'annual-draft':alreadyAnnual?'annual-existing':'';
   const label=rest?(past?(ar?'يوم راحة سابق':'Past rest day'):(ar?'يوم راحة قادم':'Upcoming rest day')):annual?(ar?'إجازة سنوية جديدة':'New annual leave'):alreadyAnnual?(ar?'إجازة سنوية مسجلة':'Recorded annual leave'):(ar?'يوم عمل':'Working day');
