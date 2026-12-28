@@ -440,3 +440,7 @@ test('background refresh never replaces an open form after mobile select blur', 
   assert.match(app, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden\)refreshWhenSafe\('Notification refresh failed'\)\}\)/);
   assert.doesNotMatch(app, /!document\.activeElement\?\.closest\?\.\('form'\)/);
 });
+
+test('payroll adjustment dropdown defaults to deduction', () => {
+  assert.match(app, /sel\('kind',\['deduction','loan','bonus','delay','overtime'\]\.map\(k=>\[k,L\(k\)\]\)\)/);
+});
