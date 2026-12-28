@@ -30,6 +30,7 @@ declare
   v_balance numeric(10,2);
   v_used integer := 0;
   v_earned integer := 0;
+  v_required_uses integer := 0;
   v_note text := left(trim(coalesce(p_note,'')),500);
 begin
   if not public.is_manager() then raise exception 'Manager access required.'; end if;
@@ -125,31 +126,38 @@ begin
 
     insert into public.weekly_rest_override_audit
       (user_id,week_start,old_rest_date,new_rest_date,note,changed_by,accumulate,action_type)
-    select p_employee,v_week,o.rest_date,v_calendar_rest,v_note,auth.uid(),true,'calendar_multi_rest'
+    select p_employee,v_week,o.rest_date,v_calendar_rest,v_note,auth.uid(),(v_count>1 or v_calendar_rest<=v_today),'calendar_multi_rest'
       from (select rest_date from public.weekly_rest_overrides
             where user_id=p_employee and week_start=v_week) o
     where not exists(select 1 from public.weekly_rest_overrides x
       where x.user_id=p_employee and x.week_start=v_week
         and x.rest_date=v_calendar_rest and x.accumulate=true);
     insert into public.weekly_rest_overrides(user_id,week_start,rest_date,note,created_by,accumulate)
-    values(p_employee,v_week,v_calendar_rest,v_note,auth.uid(),true)
+    values(p_employee,v_week,v_calendar_rest,v_note,auth.uid(),(v_count>1 or v_calendar_rest<=v_today))
     on conflict(user_id,week_start) do update
       set rest_date=excluded.rest_date,note=excluded.note,
-          created_by=auth.uid(),created_at=now(),accumulate=true;
+          created_by=auth.uid(),created_at=now(),accumulate=excluded.accumulate;
   end loop;
 
   select coalesce(sum(case when event_type='earned' then amount else -amount end),0)
     into v_balance from public.weekly_rest_ledger
     where user_id=p_employee and reversed_at is null;
-  select count(*) into v_count from jsonb_array_elements_text(p_rest_dates);
-  if v_balance<v_count then
-    raise exception 'Not enough accumulated weekly-rest balance. Available: % day(s); selected: %.',v_balance,v_count;
+  select count(*) into v_required_uses
+    from jsonb_array_elements_text(p_rest_dates) d(value)
+   where not (d.value::date>v_today and
+     (select count(*) from jsonb_array_elements_text(p_rest_dates) x(value)
+       where date_trunc('week',x.value::date::timestamp)=date_trunc('week',d.value::date::timestamp))=1);
+  if v_balance<v_required_uses then
+    raise exception 'Not enough accumulated weekly-rest balance. Available: % day(s); accumulated days selected: %.',v_balance,v_required_uses;
   end if;
 
   insert into public.weekly_rest_ledger(user_id,event_type,event_date,week_start,amount,note,created_by,source)
   select p_employee,'used',d.value::date,date_trunc('week',d.value::date::timestamp)::date,
          1,coalesce(nullif(v_note,''),'Manager calendar rest day'),auth.uid(),'calendar'
     from jsonb_array_elements_text(p_rest_dates) d(value)
+   where not (d.value::date>v_today and
+     (select count(*) from jsonb_array_elements_text(p_rest_dates) x(value)
+       where date_trunc('week',x.value::date::timestamp)=date_trunc('week',d.value::date::timestamp))=1)
    order by d.value::date;
   get diagnostics v_used=row_count;
 
