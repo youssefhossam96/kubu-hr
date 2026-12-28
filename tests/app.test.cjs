@@ -9,6 +9,8 @@ const weeklyRestMigration = fs.readFileSync(path.join(__dirname, '../supabase/we
 const weeklyRestAutomationMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-automatic-and-swaps.sql'), 'utf8');
 const weeklyRestCalendarMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-monthly-calendar.sql'), 'utf8');
 const weeklyRestPartialWeekCorrection = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-partial-launch-week-correction.sql'), 'utf8');
+const managerCalendarLeaveMigration = fs.readFileSync(path.join(__dirname, '../supabase/manager-calendar-manual-leave.sql'), 'utf8');
+const annualSickLeaveBalanceMigration = fs.readFileSync(path.join(__dirname, '../supabase/annual-sick-leave-balance-limits.sql'), 'utf8');
 
 test('manager Requests tab remains selected after navigation and reload', () => {
   assert.match(app, /const tabs=me\.is_manager\?\['dashboard','home','managerNotifications','pay'/);
@@ -342,9 +344,11 @@ test('monthly weekly-rest calendar renders selectable days, month navigation and
   assert.match(app, /annual-draft/);
 });
 
-test('calendar save sends weekly swaps and annual leave together through one database RPC', () => {
+test('calendar saves weekly-rest changes separately from shared leave records', () => {
   assert.match(app, /sb\.rpc\('save_weekly_rest_calendar'/);
-  assert.match(app, /p_rest_dates:rest,p_annual_dates:annual,p_note:note/);
+  assert.match(app, /p_rest_dates:rest,p_annual_dates:\[\],p_note:note/);
+  assert.match(app, /sb\.rpc\('manager_record_calendar_leave'/);
+  assert.match(app, /p_type:weeklyCalendarMode,p_dates:leaveDates/);
   assert.match(app, /Save Changes/);
   assert.match(app, /weeklyCalendarKey=''/);
 });
@@ -460,4 +464,21 @@ test('manager calendar supports annual, sick and unpaid leave using one shared l
 test('weekly work schedule reads manager-entered and employee-approved leave from approved requests', () => {
   assert.match(app, /const approved=\(requests\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
   assert.match(app, /const approved=\(D\.reqs\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
+});
+
+test('manual manager calendar leave creates approved records with duplicate and overlap protection', () => {
+  assert.match(managerCalendarLeaveMigration, /public\.is_manager\(\)/);
+  assert.match(managerCalendarLeaveMigration, /p_type not in \('annual','sick','unpaid'\)/);
+  assert.match(managerCalendarLeaveMigration, /status='Approved'/);
+  assert.match(managerCalendarLeaveMigration, /Manual calendar entry/);
+  assert.match(managerCalendarLeaveMigration, /conflicts with an existing/);
+  assert.match(managerCalendarLeaveMigration, /public\.limit_error\(p_employee,'annual'/);
+  assert.match(managerCalendarLeaveMigration, /public\.limit_error\(p_employee,'sick'/);
+});
+
+test('annual and paid sick leave requests share yearly allowance validation', () => {
+  assert.match(annualSickLeaveBalanceMigration, /p_type in \('annual','sick'\) then 'year'/);
+  assert.match(annualSickLeaveBalanceMigration, /p\.annual_used_before/);
+  assert.match(annualSickLeaveBalanceMigration, /p\.sick_used_before/);
+  assert.match(annualSickLeaveBalanceMigration, /total\+p_amount>5 then return 'noSick'/);
 });
