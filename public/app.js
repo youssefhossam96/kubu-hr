@@ -156,7 +156,7 @@ function weeklyRestTab(){
   return result;
  };
  const existingAnnual=new Set();
- (D.reqs||[]).filter(r=>r.user_id===weeklyRestEmployee&&r.type==='annual'&&r.status==='Approved').forEach(r=>{
+ (D.reqs||[]).filter(r=>r.user_id===weeklyRestEmployee&&r.type==='annual'&&!['Rejected','Cancelled'].includes(r.status)).forEach(r=>{
   const count=Math.max(1,Math.ceil(Number(r.amount)||1)),end=r.to_date||addDays(r.start_date,count-1);
   for(let d=r.start_date;d<=end;d=addDays(d,1))if(d>=monthStart&&d<monthEnd)existingAnnual.add(d);
  });
@@ -689,7 +689,7 @@ function handleControlChange(e){
  if(e.target.closest&&e.target.closest('form'))return;
  if(!c)return;
  const value=el?el.value:e.target.value;
- if(c==='weeklyEmployee'){weeklyRestEmployee=value;weeklyCalendarKey='';return run(async()=>{})}if(c==='weeklyMonth'){weeklyRestMonth=value;weeklyCalendarKey='';return render()}if(c==='weeklyCalendarNote'){weeklyCalendarNote=value;return;}if(c==='month'){if(!value)return;month=value;return run(async()=>{})}
+ if(c==='weeklyEmployee'){weeklyRestEmployee=value;weeklyCalendarKey='';return run(async()=>{})}if(c==='weeklyMonth'){if(!value)return;weeklyRestMonth=value;weeklyCalendarKey='';return render()}if(c==='weeklyCalendarNote'){weeklyCalendarNote=value;return;}if(c==='month'){if(!value)return;month=value;return run(async()=>{})}
  if(c==='hMonth'){hMonth=value||'';return run(async()=>{})}
  if(c==='hUser'){if(!value)return;hUser=value;hMonth='';return run(async()=>{})}
  rp[c]=value;if(tab==='reports')return run(async()=>{});render();
