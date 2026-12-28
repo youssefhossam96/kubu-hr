@@ -361,6 +361,16 @@ test('historical monthly calendars load all schedule overrides, not only a recen
   assert.match(app, /weekly_rest_overrides[\s\S]*?range\(offset,offset\+999\)/);
 });
 
+test('calendar marks today as a past/current rest day, not an upcoming rest day', () => {
+  assert.match(app, /past=date<=today\(\)/);
+});
+
+test('monthly earned and taken totals exclude reversed ledger events and closing uses net movements', () => {
+  assert.match(app, /event_type==='earned'&&!r\.reversed_at&&r\.event_date>=monthStart/);
+  assert.match(app, /event_type==='used'&&!r\.reversed_at&&r\.event_date>=monthStart/);
+  assert.match(app, /const closing=opening\+earned-taken;/);
+});
+
 test('monthly calendar renders each eligible weekly rest day across re-employment periods', () => {
   const context = makeContext();
   const employee = {id:'employee-1',full_name:'Calendar Test',active:true,payroll_eligible:true,off_day:1,annual_days:15,annual_used_before:0,used_before_year:2026};
