@@ -12,6 +12,7 @@ const weeklyRestPartialWeekCorrection = fs.readFileSync(path.join(__dirname, '..
 const managerCalendarLeaveMigration = fs.readFileSync(path.join(__dirname, '../supabase/manager-calendar-manual-leave.sql'), 'utf8');
 const managerCalendarMultipleRestMigration = fs.readFileSync(path.join(__dirname, '../supabase/manager-calendar-multiple-weekly-rest.sql'), 'utf8');
 const annualSickLeaveBalanceMigration = fs.readFileSync(path.join(__dirname, '../supabase/annual-sick-leave-balance-limits.sql'), 'utf8');
+const revokeUnpaidLeaveMigration = fs.readFileSync(path.join(__dirname, '../supabase/allow-manager-revoke-unpaid-leave.sql'), 'utf8');
 
 test('manager Requests tab remains selected after navigation and reload', () => {
   assert.match(app, /const tabs=me\.is_manager\?\['dashboard','home','managerNotifications','pay'/);
@@ -501,6 +502,17 @@ test('manual manager calendar leave creates approved records with duplicate and 
   assert.match(managerCalendarLeaveMigration, /conflicts with an existing/);
   assert.match(managerCalendarLeaveMigration, /public\.limit_error\(p_employee,'annual'/);
   assert.match(managerCalendarLeaveMigration, /public\.limit_error\(p_employee,'sick'/);
+});
+
+test('manager can revoke approved unpaid leave while preserving history and protecting closed payroll', () => {
+  assert.match(app, /\['loan','annual','unpaid'\]\.includes\(r\.type\)&&r\.status==='Approved'/);
+  assert.match(app, /cancelApproved/);
+  assert.match(revokeUnpaidLeaveMigration, /r\.type not in \('loan','annual','unpaid'\)/);
+  assert.match(revokeUnpaidLeaveMigration, /if r\.type='unpaid' then/);
+  assert.match(revokeUnpaidLeaveMigration, /payrollAlreadyClosed/);
+  assert.match(revokeUnpaidLeaveMigration, /set status='Cancelled'/);
+  assert.match(revokeUnpaidLeaveMigration, /employee_seen_at=null/);
+  assert.match(revokeUnpaidLeaveMigration, /decided_by=auth\.uid\(\)/);
 });
 
 test('annual and paid sick leave requests share yearly allowance validation', () => {
