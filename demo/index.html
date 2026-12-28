@@ -21,7 +21,7 @@ let db=load(),user=null,tab='dashboard';
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||seed()}catch{return seed()}}
 function save(){localStorage.setItem(KEY,JSON.stringify(db))}
 function quick(who){document.querySelector('#username').value='demo.'+who;document.querySelector('#password').value=PASS;document.querySelector('#loginForm').requestSubmit()}
-document.querySelector('#loginForm').addEventListener('submit',e=>{e.preventDefault();const u=document.querySelector('#username').value.trim(),p=document.querySelector('#password').value;if(p!==PASS||!['demo.manager','demo.employee'].includes(u)){document.querySelector('#loginError').textContent='Incorrect demo username or password.';return}user=u.endsWith('manager')?'m1':'e1';document.querySelector('#login').classList.add('hidden');document.querySelector('#app').classList.remove('hidden');render()});
+document.querySelector('#loginForm').addEventListener('submit',e=>{e.preventDefault();const u=document.querySelector('#username').value.trim(),p=document.querySelector('#password').value;if(p!==PASS||!['demo.manager','demo.employee'].includes(u)){document.querySelector('#loginError').textContent='Incorrect demo username or password.';return}user=u.endsWith('manager')?'m1':'e1';tab=user==='m1'?'dashboard':'home';document.querySelector('#login').classList.add('hidden');document.querySelector('#app').classList.remove('hidden');render()});
 function person(id){return db.people.find(x=>x.id===id)}
 function money(n){return new Intl.NumberFormat('en-EG',{style:'currency',currency:'EGP',maximumFractionDigits:0}).format(n||0)}
 function status(s){return '<span class="pill '+s.toLowerCase()+'">'+s+'</span>'}
