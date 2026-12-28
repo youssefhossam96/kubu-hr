@@ -727,6 +727,10 @@ function handleControlChange(e){
 document.addEventListener('change',handleControlChange,true);
 document.addEventListener('input',e=>{if(e.target.id==='staffSearch'){staffSearch=e.target.value;const box=$('staffResults');if(box){const host=e.target.closest('.staff-directory');const details=[...host.querySelectorAll('.staff-card')];const term=staffSearch.toLocaleLowerCase();details.forEach(d=>{d.hidden=!d.innerText.toLocaleLowerCase().includes(term)});const count=details.filter(d=>!d.hidden).length;let empty=host.querySelector('.staff-empty');if(!count&&!empty){empty=document.createElement('div');empty.className='staff-empty';empty.textContent=L('staffNoResults');box.appendChild(empty)}else if(count&&empty)empty.remove()}}if(e.target.id==='payEmployeeSearch'){pSearch=e.target.value;const box=$('payEmployeeResults');if(box)box.innerHTML=employeeChoices(me.is_manager?staff():[me]);return;}const f=e.target.closest&&e.target.closest('form[data-f=adjust]');if(f&&['hours','hourly_rate','date'].includes(e.target.name))adjustFields(f)});
 load().catch(e=>{render();say(e.message)});
-// Keep employee request decisions fresh while the app is open.
-setInterval(()=>{if(me&&!document.hidden&&!busy&&!document.activeElement?.closest?.('form'))load().catch(e=>console.warn('Background refresh failed',e));},10000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me&&!busy)load().catch(e=>console.warn('Notification refresh failed',e));});
+// Never replace the app DOM while a form is present. Mobile browsers can blur
+// a closed native select immediately after a choice, so activeElement alone
+// is not a reliable indication that the user is still editing the form.
+const hasOpenForm=()=>!!document.querySelector('#app form');
+const refreshWhenSafe=label=>{if(me&&!document.hidden&&!busy&&!hasOpenForm())load().catch(e=>console.warn(label,e));};
+setInterval(()=>refreshWhenSafe('Background refresh failed'),10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshWhenSafe('Notification refresh failed');});
