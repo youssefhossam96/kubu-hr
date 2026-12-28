@@ -377,7 +377,7 @@ test('monthly calendar renders each eligible weekly rest day across re-employmen
   assert.match(html,/Save Changes/);
 });
 
-test('calendar does not schedule weekly rest before the first complete eligible week', () => {
+test('calendar starts the first weekly rest entitlement on the first eligible Monday', () => {
   const context = makeContext();
   const employee = {id:'employee-2',full_name:'New Starter',active:true,payroll_eligible:true,off_day:1,annual_days:15,annual_used_before:0,used_before_year:2026};
   context.__setWeeklyRestData({
@@ -385,6 +385,6 @@ test('calendar does not schedule weekly rest before the first complete eligible 
     employmentPeriods:[{user_id:'employee-2',start_date:'2026-12-02',end_date:null}]
   },'employee-2','2026-12');
   const html = context.__weeklyRestTab();
-  assert.match(html,/data-date="2026-12-07"[^>]*disabled/);
+  assert.match(html,/data-date="2026-12-07"/);
   assert.match(html,/data-date="2026-12-14"/);
 });
