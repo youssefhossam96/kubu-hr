@@ -213,7 +213,7 @@ test('weekly-rest tab supports consecutive days and duplicate-safe cancellation'
 
 test('weekly-rest schedule defaults respect the employee day off and weekly override', () => {
   assert.match(app, /Number\(selected\.off_day\|\|0\)/);
-  assert.match(app, /currentOverride\?\.rest_date\|\|defaultRestDate/);
+  assert.match(app, /overridesForEmployee\.find\(r=>r\.week_start===w\)/);
   assert.match(weeklyRestMigration, /p_date<>v_expected_rest/);
 });
 
