@@ -242,7 +242,7 @@ test('weekly rest days settle automatically without manager worked-day marking',
 });
 
 test('manager can accumulate a scheduled rest day instead of deducting it', () => {
-  assert.match(app, /form\('accumulate',L\('weeklyAccumulate'\)/);
+  assert.match(app, /data-action="accumulate"/);
   assert.match(app, /'override','accumulate','use'/);
   assert.match(weeklyRestAutomationMigration, /p_action in \('override','accumulate'\)/);
   assert.match(weeklyRestAutomationMigration, /accumulate=true/);
@@ -311,7 +311,7 @@ test('accumulated-rest request type is allowed by the live-schema migration', ()
 
 test('weekly rest manager screen does not expose the confusing bulk accumulate-all action', () => {
   assert.doesNotMatch(app, /accumulate_all|Accumulate all available days|ترحيل كل الأيام المتاحة/);
-  assert.match(app, /form\('accumulate',L\('weeklyAccumulate'\)/);
+  assert.match(app, /data-action="accumulate"/);
 });
 
 test('monthly weekly-rest calendar renders selectable days, month navigation and explicit save', () => {
