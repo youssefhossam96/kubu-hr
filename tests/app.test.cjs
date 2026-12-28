@@ -164,7 +164,7 @@ function makeContext() {
     supabase: { createClient() { return { auth: { async getSession() { return { data: { session: null } }; } } }; } }
   };
   vm.createContext(context);
-  vm.runInContext(app + '\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; };', context, { timeout: 3000 });
+  vm.runInContext(app + '\\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; }; globalThis.__weeklyRestTab = weeklyRestTab; globalThis.__setWeeklyRestData = (data,employee,monthValue) => { D=data; weeklyRestEmployee=employee; weeklyRestMonth=monthValue; weeklyCalendarKey=''; };', context, { timeout: 3000 });
   context.__drawn = drawn;
   return context;
 }
@@ -359,4 +359,32 @@ test('additional calendar days are approved annual leave with annual balance val
 
 test('historical monthly calendars load all schedule overrides, not only a recent-page limit', () => {
   assert.match(app, /weekly_rest_overrides[\s\S]*?range\(offset,offset\+999\)/);
+});
+
+test('monthly calendar renders each eligible weekly rest day across re-employment periods', () => {
+  const context = makeContext();
+  const employee = {id:'employee-1',full_name:'Calendar Test',active:true,payroll_eligible:true,off_day:1,annual_days:15,annual_used_before:0,used_before_year:2026};
+  context.__setWeeklyRestData({
+    people:[employee],reqs:[],weeklyRestLedger:[],weeklyRestOverrides:[],weeklyRestOverrideAudit:[],
+    employmentPeriods:[
+      {user_id:'employee-1',start_date:'2026-12-01',end_date:'2026-12-15'},
+      {user_id:'employee-1',start_date:'2026-12-20',end_date:null}
+    ]
+  },'employee-1','2026-12');
+  const html = context.__weeklyRestTab();
+  for (const date of ['2026-12-07','2026-12-14','2026-12-21','2026-12-28']) assert.match(html,new RegExp('data-date="'+date+'"'));
+  assert.match(html,/Annual leave remaining/);
+  assert.match(html,/Save Changes/);
+});
+
+test('calendar does not schedule weekly rest before the first complete eligible week', () => {
+  const context = makeContext();
+  const employee = {id:'employee-2',full_name:'New Starter',active:true,payroll_eligible:true,off_day:1,annual_days:15,annual_used_before:0,used_before_year:2026};
+  context.__setWeeklyRestData({
+    people:[employee],reqs:[],weeklyRestLedger:[],weeklyRestOverrides:[],weeklyRestOverrideAudit:[],
+    employmentPeriods:[{user_id:'employee-2',start_date:'2026-12-02',end_date:null}]
+  },'employee-2','2026-12');
+  const html = context.__weeklyRestTab();
+  assert.doesNotMatch(html,/data-date="2026-12-07"/);
+  assert.match(html,/data-date="2026-12-14"/);
 });
