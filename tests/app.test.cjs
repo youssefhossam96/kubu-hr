@@ -61,7 +61,7 @@ test('salary increase accepts a valid YYYY-MM starting month', () => {
 
 test('overtime calculation uses salary effective in the selected month', () => {
   assert.match(app, /personSalary=effectiveSalary\(person\(form\.dataset\.id\),effectiveMonth\)/);
-  assert.match(app, /hourly_rate:overtime\?effectiveSalary\(employee,String\(v\.date\)\.slice\(0,7\)\)\/100:null/);
+  assert.match(app, /hourly_rate:overtime\?effectiveRate:null/);
 });
 
 test('overtime amount and payslip rate are derived from the same effective salary, not editable input', () => {
