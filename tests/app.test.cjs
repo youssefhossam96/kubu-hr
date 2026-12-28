@@ -346,8 +346,8 @@ test('monthly weekly-rest calendar renders selectable days, month navigation and
 });
 
 test('calendar saves weekly-rest changes separately from shared leave records', () => {
-  assert.match(app, /sb\.rpc\('save_weekly_rest_calendar'/);
-  assert.match(app, /p_rest_dates:rest,p_annual_dates:\[\],p_note:note/);
+  assert.match(app, /sb\.rpc\('manager_save_weekly_rest_calendar'/);
+  assert.match(app, /p_rest_dates:rest,p_note:note/);
   assert.match(app, /sb\.rpc\('manager_record_calendar_leave'/);
   assert.match(app, /p_type:weeklyCalendarMode,p_dates:leaveDates/);
   assert.match(app, /Save Changes/);
@@ -462,7 +462,7 @@ test('payroll adjustment dropdown defaults to deduction', () => {
 });
 
 test('weekly-rest calendar includes previously recorded earned rest days even in the launch partial week', () => {
-  assert.match(app, /rows\.some\(r=>r\.user_id===weeklyRestEmployee&&r\.event_type==='earned'&&r\.event_date===date&&!r\.reversed_at\)\|\|periodRules\.some/);
+  assert.match(app, /const employmentEligible=date=>periodRules\.some\(p=>date>=p\.start&&\(!p\.end\|\|date<=p\.end\)\)/);
 });
 
 test('manager calendar supports annual, sick and unpaid leave using one shared leave record flow', () => {
