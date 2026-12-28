@@ -139,16 +139,16 @@ function weeklyRestTab(){
  const dayHeaders=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(ar?'ar-EG':'en-EG',{weekday:'short'}).format(new Date(2023,0,2+i)));
  const overridesForEmployee=overrides.filter(r=>r.user_id===weeklyRestEmployee);
  const periods=(D.employmentPeriods||[]).filter(p=>p.user_id===weeklyRestEmployee).sort((a,b)=>String(b.start_date).localeCompare(String(a.start_date)));
- const rawEmploymentStart=periods[0]?.start_date||'2026-12-01';
- const employmentStart=rawEmploymentStart<'2026-12-01'?'2026-12-01':rawEmploymentStart;
- const employmentEnd=periods[0]?.end_date||selected.employment_end_date||null;
- let firstEligibleWeek=mondayOf(employmentStart);if(firstEligibleWeek<employmentStart)firstEligibleWeek=addDays(firstEligibleWeek,7);
- const employmentEligible=date=>date>=employmentStart&&(!employmentEnd||date<=employmentEnd);
+ const periodRules=(periods.length?periods:[{start_date:'2026-12-01',end_date:selected.employment_end_date||null}]).map(p=>{
+  const start=p.start_date<'2026-12-01'?'2026-12-01':p.start_date;
+  let firstWeek=mondayOf(start);if(firstWeek<start)firstWeek=addDays(firstWeek,7);
+  return {start,firstWeek,end:p.end_date||null};
+ });
+ const employmentEligible=date=>periodRules.some(p=>mondayOf(date)>=p.firstWeek&&date>=p.start&&(!p.end||date<=p.end));
  const defaultForWeek=week=>addDays(week,(Number(selected.off_day||0)+6)%7);
  const scheduledForMonth=()=>{
   const result=[],first=mondayOf(monthStart),last=mondayOf(addDays(monthEnd,-1));
   for(let w=first;w<=last;w=addDays(w,7)){
-   if(w<firstEligibleWeek)continue;
    const ov=overridesForEmployee.find(r=>r.week_start===w);
    const d=ov?.rest_date||defaultForWeek(w);
    if(d>=monthStart&&d<monthEnd&&employmentEligible(d))result.push(d);
