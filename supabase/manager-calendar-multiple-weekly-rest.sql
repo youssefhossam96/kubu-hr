@@ -101,7 +101,7 @@ begin
        order by ep.start_date desc limit 1;
       if v_employment_start is null then continue; end if;
     else
-      v_employment_start:=greatest(date '2026-12-01',coalesce(v_profile.employment_start_date,date '2026-12-01'));
+      v_employment_start:=date '2026-12-01';
       v_employment_end:=v_profile.employment_end_date;
     end if;
     v_employment_start:=greatest(v_employment_start,date '2026-12-01');
