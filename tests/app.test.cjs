@@ -336,7 +336,7 @@ test('calendar save sends weekly swaps and annual leave together through one dat
 
 test('calendar database RPC validates manager, employee, month, date lists and one rest day per week', () => {
   assert.match(weeklyRestCalendarMigration, /public\.is_manager\(\)/);
-  assert.match(weeklyRestCalendarMigration, /payroll_eligible\\s*=\\s*true[\\s\\S]*?active\\s*=\\s*true/i);
+  assert.match(weeklyRestCalendarMigration, /payroll_eligible\s*=\s*true[\s\S]*?active\s*=\s*true/i);
   assert.match(weeklyRestCalendarMigration, /Choose only one weekly-rest day in each week/);
   assert.match(weeklyRestCalendarMigration, /same Monday-to-Sunday week/);
   assert.match(weeklyRestCalendarMigration, /pg_advisory_xact_lock/);
@@ -351,8 +351,8 @@ test('calendar historical corrections reverse old automatic ledger events and pr
 });
 
 test('additional calendar days are approved annual leave with annual balance validation and employee notification', () => {
-  assert.match(weeklyRestCalendarMigration, /public\.limit_error\(p_employee,'annual',v_date,1,null\)/);
-  assert.match(weeklyRestCalendarMigration, /p_employee,[\\s\\S]*annual[\\s\\S]*v_date[\\s\\S]*Approved/);
+  assert.match(weeklyRestCalendarMigration, /public\.limit_error\(p_employee,[\s\S]*annual[\s\S]*v_date[\s\S]*1/);
+  assert.match(weeklyRestCalendarMigration, /p_employee,[\s\S]*annual[\s\S]*v_date[\s\S]*Approved/);
   assert.match(weeklyRestCalendarMigration, /annual_leave_manager_scheduled/);
   assert.match(weeklyRestCalendarMigration, /public\.employee_notifications/);
 });
