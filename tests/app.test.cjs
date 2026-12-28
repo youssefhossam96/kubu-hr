@@ -13,18 +13,24 @@ test('manager portal defaults to payslips while preserving an explicitly selecte
   assert.match(app, /const tabs=me\.is_manager\?\['dashboard','home','managerNotifications','pay'/);
 });
 
-test('manager payslips include a quick daily bonus or deduction form for the selected employee', () => {
-  assert.match(app, /Quick daily bonus or deduction/);
-  assert.match(app, /data-f="adjust" data-quick="true" data-id=/);
-  assert.match(app, /\['bonus',L\('bonus'\)\],\['deduction',L\('deduction'\)\]/);
-  assert.match(app, /quickEmployee\?'<section class="pay-quick-entry"/);
-  assert.match(app, /sel\('paid_already'/);
+test('manager payroll adjustment is the full existing adjustment form at the top, not a duplicate quick form', () => {
+  const picker = app.indexOf('const picker=me.is_manager?');
+  const panel = app.indexOf('const adjustmentForm=me.is_manager?', picker);
+  const toolbar = app.indexOf("return picker+adjustmentForm+", panel);
+  const employeeCards = app.indexOf("return '<section class=\"pay-employee-card\"", toolbar);
+  assert.ok(picker >= 0 && panel > picker && toolbar > panel && employeeCards > toolbar);
+  assert.match(app, /data-f="adjust" data-id="\'+selectedEmployee\.id\+'" class="pay-adjust-form"/);
+  for (const field of ['loan','bonus','deduction','delay','overtime']) assert.match(app, new RegExp('data-adjust-for="'+field+'"'));
+  assert.doesNotMatch(app, /pay-quick-entry|pay-quick-form|data-quick="true"/);
+  assert.doesNotMatch(app, /<details class="pay-add"/);
 });
 
-test('quick deduction uses the entered amount instead of the legacy day-based deduction calculator', () => {
-  assert.match(app, /<form data-f="adjust" data-quick="true" data-id=/);
+test('top payroll adjustment retains bonus, loan, disciplinary, late and overtime validation', () => {
   assert.match(app, /disciplinary=kind==='deduction'&&form\.dataset\.quick!=='true'/);
   assert.match(app, /if\(!Number\.isFinite\(amount\)\|\|amount<=0\)throw new Error/);
+  assert.match(app, /if\(!\[0\.5,1,1\.5,2,2\.5\]\.includes\(h\)\)/);
+  assert.match(app, /if\(!\[0\.5,1,2,3,4,5\]\.includes\(days\)\)/);
+  assert.match(app, /paid_already:kind==='bonus'&&v\.paid_already==='true'/);
 });
 
 test('application JavaScript parses without syntax errors', () => {
