@@ -134,6 +134,9 @@ begin
       if v_new_rest<v_week_start or v_new_rest>v_week_start+6 then
         raise exception 'A weekly-rest replacement must remain in the same Monday-to-Sunday week.';
       end if;
+      if v_new_rest<v_employment_start or (v_employment_end is not null and v_new_rest>v_employment_end) then
+        raise exception 'Weekly-rest dates must fall within the employee employment period.';
+      end if;
 
       if v_new_rest<>v_old_rest then
         -- Reverse only automatic weekly schedule ledger events. Manual accumulated
