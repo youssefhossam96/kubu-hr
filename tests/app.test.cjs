@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
 const weeklyRestMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-management.sql'), 'utf8');
 const weeklyRestAutomationMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-automatic-and-swaps.sql'), 'utf8');
+const weeklyRestCalendarMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-monthly-calendar.sql'), 'utf8');
 
 test('manager portal defaults to payslips while preserving an explicitly selected tab', () => {
   assert.match(app, /me=person\(session\.user\.id\);if\(me\.is_manager&&tab==='home'\)tab='pay';/);
@@ -181,7 +182,7 @@ test('weekly-rest actions use the protected database RPC', () => {
 
 test('weekly-rest manager forms hide the technical Monday field and derive it from the selected date', () => {
   assert.doesNotMatch(app, /name="week_start"/);
-  assert.match(app, /weeklyNewRestDate/);
+  assert.match(app, /weeklyCalendarDay/);
   assert.match(app, /weeklySaveDate/);
   assert.match(app, /weeklyUseStart/);
   assert.match(app, /const action=form\.dataset\.action,[\s\S]*?weekStart=\(\(\)=>\{const d=new Date\(date\+'T12:00:00'\)/);
@@ -311,4 +312,47 @@ test('accumulated-rest request type is allowed by the live-schema migration', ()
 test('weekly rest manager screen does not expose the confusing bulk accumulate-all action', () => {
   assert.doesNotMatch(app, /accumulate_all|Accumulate all available days|ترحيل كل الأيام المتاحة/);
   assert.match(app, /form\('accumulate',L\('weeklyAccumulate'\)/);
+});
+
+test('monthly weekly-rest calendar renders selectable days, month navigation and explicit save', () => {
+  assert.match(app, /data-a="weeklyCalendarDay"/);
+  assert.match(app, /data-a="weeklyCalendarMonth"/);
+  assert.match(app, /data-a="weeklyCalendarMode"/);
+  assert.match(app, /data-a="weeklyCalendarSave"/);
+  assert.match(app, /weeklyCalendarDraftRest/);
+  assert.match(app, /weeklyCalendarDraftAnnual/);
+  assert.match(app, /weeklyCalendarKey/);
+  assert.match(app, /rest-past/);
+  assert.match(app, /rest-future/);
+  assert.match(app, /annual-draft/);
+});
+
+test('calendar save sends weekly swaps and annual leave together through one database RPC', () => {
+  assert.match(app, /sb\.rpc\('save_weekly_rest_calendar'/);
+  assert.match(app, /p_rest_dates:rest,p_annual_dates:annual,p_note:note/);
+  assert.match(app, /Save Changes/);
+  assert.match(app, /weeklyCalendarKey=''/);
+});
+
+test('calendar database RPC validates manager, employee, month, date lists and one rest day per week', () => {
+  assert.match(weeklyRestCalendarMigration, /public\.is_manager\(\)/);
+  assert.match(weeklyRestCalendarMigration, /payroll_eligible=true and active=true/);
+  assert.match(weeklyRestCalendarMigration, /Choose only one weekly-rest day in each week/);
+  assert.match(weeklyRestCalendarMigration, /same Monday-to-Sunday week/);
+  assert.match(weeklyRestCalendarMigration, /pg_advisory_xact_lock/);
+});
+
+test('calendar historical corrections reverse old automatic ledger events and preserve audit history', () => {
+  assert.match(weeklyRestCalendarMigration, /source in \('weekly_entitlement','weekly_schedule'\)/);
+  assert.match(weeklyRestCalendarMigration, /reversed_at=now\(\),reversed_by=auth\.uid\(\)/);
+  assert.match(weeklyRestCalendarMigration, /calendar_correction/);
+  assert.match(weeklyRestCalendarMigration, /weekly_rest_override_audit/);
+  assert.match(weeklyRestCalendarMigration, /would make the accumulated weekly-rest balance negative/);
+});
+
+test('additional calendar days are approved annual leave with annual balance validation and employee notification', () => {
+  assert.match(weeklyRestCalendarMigration, /public\.limit_error\(p_employee,'annual',v_date,1,null\)/);
+  assert.match(weeklyRestCalendarMigration, /'annual','Approved'/);
+  assert.match(weeklyRestCalendarMigration, /annual_leave_manager_scheduled/);
+  assert.match(weeklyRestCalendarMigration, /public\.employee_notifications/);
 });
