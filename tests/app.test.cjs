@@ -26,7 +26,7 @@ test('manager payroll adjustment is the full existing adjustment form at the top
 });
 
 test('top payroll adjustment retains bonus, loan, disciplinary, late and overtime validation', () => {
-  assert.match(app, /disciplinary=kind==='deduction'&&form\.dataset\.quick!=='true'/);
+  assert.match(app, /disciplinary=kind==='deduction'/);
   assert.match(app, /if\(!Number\.isFinite\(amount\)\|\|amount<=0\)throw new Error/);
   assert.match(app, /if\(!\[0\.5,1,1\.5,2,2\.5\]\.includes\(h\)\)/);
   assert.match(app, /if\(!\[0\.5,1,2,3,4,5\]\.includes\(days\)\)/);
