@@ -372,8 +372,36 @@ function downloadPayrollReport(){
  load().then(()=>{
   const {jsPDF}=window.jspdf,doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),left=12,right=W-12,cols=[10,54,28,25,25,27,22,30,29],headers=['#','Employee','Base salary','Bonuses','Overtime','Deductions','Loans','Net pay','Payment date'];
   const headerLogo=new Image();headerLogo.src=KUBU_LOGO;const ar=lang==='ar',payTitle=ar?'ملخص المرتبات الشهري':'Monthly Payroll Overview',payMeta=ar?'شهر المرتب: '+month+'     تاريخ الإنشاء: '+new Date().toLocaleDateString('ar-EG'):'Payroll month: '+month+'     Generated: '+new Date().toLocaleDateString('en-GB'),payHeaders=ar?['م','الموظف','الراتب الأساسي','المكافآت','الإضافي','الخصومات','السلف','الصافي','تاريخ الصرف']:headers;const drawHeader=()=>{const hc=document.createElement('canvas');hc.width=1600;hc.height=170;const g=hc.getContext('2d');g.fillStyle='#311310';g.fillRect(0,0,1600,170);g.drawImage(headerLogo,18,8,154,154);g.fillStyle='#fff';g.direction=ar?'rtl':'ltr';g.textAlign=ar?'right':'left';g.font='bold 48px Arial';g.fillText(payTitle,ar?1560:195,78,1360);g.font='26px Arial';g.fillText(payMeta,ar?1560:195,128,1360);doc.addImage(hc.toDataURL('image/png'),'PNG',0,0,W,30);doc.setFillColor(217,58,52);doc.rect(left,35,right-left,10,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(255,255,255);if(ar){const hc2=document.createElement('canvas'),scale=4;hc2.width=Math.ceil((right-left)*scale);hc2.height=40*scale;const c=hc2.getContext('2d');c.fillStyle='#d93a34';c.fillRect(0,0,hc2.width,hc2.height);c.fillStyle='#fff';c.font='bold 30px Arial, sans-serif';c.textBaseline='middle';c.direction='rtl';let x=0;payHeaders.forEach((h,i)=>{const cw=cols[i]*scale;c.textAlign='right';c.fillText(h,x+cw-8*scale,20*scale,cw-12*scale);x+=cw});doc.addImage(hc2.toDataURL('image/png'),'PNG',left,35,right-left,10)}else{let x=left;payHeaders.forEach((h,i)=>{doc.text(h,x+2,41.5,{maxWidth:cols[i]-3});x+=cols[i]})}return 51};
-  let y=drawHeader(),totals=Array(6).fill(0);
-  rows.forEach((row,i)=>{if(y>H-22){doc.addPage();y=drawHeader()}const h=10;if(i%2===0){doc.setFillColor(250,245,243);doc.rect(left,y-6,right-left,h,'F')}let x=left;const vals=[String(i+1),String(row[0]||''),...row.slice(1,7).map(fmt),row[7]];vals.forEach((v,j)=>{if(j>=2&&j<=7)doc.setTextColor(j===7?7:j===5||j===6?174:32,j===7?89:j===5||j===6?42:92,j===7?133:j===5||j===6?24:61);else doc.setTextColor(43,30,27);doc.setFont('helvetica',j===7?'bold':'normal');doc.setFontSize(7.2);const max=cols[j]-4;const txt=doc.splitTextToSize(String(v),max)[0]||'';doc.text(txt,x+2,y, {maxWidth:max});x+=cols[j]});doc.setDrawColor(232,220,216);doc.line(left,y+3,right,y+3);y+=h;[1,2,3,4,5,6].forEach((k,j)=>totals[j]+=n(row[k]))});
+  let y=drawHeader(),totals=Array(6).fill(0),rowNumber=0;
+  const groups=[...new Map(rows.map(r=>[r[8],{date:r[8],label:r[7],rows:[]}])).values()];
+  rows.forEach(r=>groups.find(g=>g.date===r[8]).rows.push(r));
+  const ensureSpace=(height)=>{if(y+height>H-18){doc.addPage();y=drawHeader()}};
+  groups.forEach(group=>{
+   ensureSpace(30);
+   doc.setFillColor(49,19,16);doc.roundedRect(left,y-5,right-left,9,1.5,1.5,'F');
+   doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(255,255,255);
+   const groupTitle=ar?'يوم صرف المرتبات — '+group.label:'PAYMENT DAY — '+group.label;
+   doc.text(groupTitle,ar?right-3:left+3,y+1,{align:ar?'right':'left',maxWidth:right-left-6});
+   y+=10;
+   let groupNet=0;
+   group.rows.forEach(row=>{
+    ensureSpace(11);
+    rowNumber++;const h=10;
+    if(rowNumber%2===1){doc.setFillColor(250,245,243);doc.rect(left,y-6,right-left,h,'F')}
+    let x=left;const vals=[String(rowNumber),String(row[0]||''),...row.slice(1,7).map(fmt),row[7]];
+    vals.forEach((v,j)=>{if(j>=2&&j<=7)doc.setTextColor(j===7?7:j===5||j===6?174:32,j===7?89:j===5||j===6?42:92,j===7?133:j===5||j===6?24:61);else doc.setTextColor(43,30,27);doc.setFont('helvetica',j===7?'bold':'normal');doc.setFontSize(7.2);const max=cols[j]-4;const txt=doc.splitTextToSize(String(v),max)[0]||'';doc.text(txt,x+2,y,{maxWidth:max});x+=cols[j]});
+    doc.setDrawColor(232,220,216);doc.line(left,y+3,right,y+3);y+=h;
+    groupNet+=n(row[6]);[1,2,3,4,5,6].forEach((k,j)=>totals[j]+=n(row[k]));
+   });
+   ensureSpace(12);
+   doc.setFillColor(255,239,234);doc.rect(left,y-6,right-left,10,'F');
+   doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(130,39,32);
+   if(ar){
+    const gc=document.createElement('canvas');gc.width=1500;gc.height=54;const g=gc.getContext('2d');g.fillStyle='#822720';g.font='bold 30px Arial,sans-serif';g.textAlign='right';g.textBaseline='middle';g.direction='rtl';g.fillText('إجمالي صافي صرف هذا اليوم ('+group.rows.length+' موظف)',1480,27);
+    doc.addImage(gc.toDataURL('image/png'),'PNG',left+2,y-4,cols.slice(0,7).reduce((a,b)=>a+b,0)-4,7);
+   }else doc.text('PAYMENT DAY NET TOTAL ('+group.rows.length+' employees)',left+2,y);
+   doc.text(fmt(groupNet),right-2,y,{align:'right'});y+=12;
+  });
   if(y>H-20){doc.addPage();y=drawHeader()}doc.setFillColor(230,237,247);doc.rect(left,y-6,right-left,11,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(30,48,75);if(ar){const tc=document.createElement('canvas');tc.width=600;tc.height=64;const t=tc.getContext('2d');t.fillStyle='#1e304b';t.font='bold 34px Arial, sans-serif';t.textAlign='right';t.textBaseline='middle';t.direction='rtl';t.fillText('الإجمالي',580,32);doc.addImage(tc.toDataURL('image/png'),'PNG',left+1,y-4,cols[0]+cols[1]-2,8)}else doc.text('TOTAL',left+2,y);let x=left+cols[0]+cols[1];totals.forEach((v,i)=>{doc.text(fmt(v),x+2,y,{maxWidth:cols[i+2]-4});x+=cols[i+2]});doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(95,95,95);if(ar){const fc=document.createElement('canvas');fc.width=2400;fc.height=48;const f=fc.getContext('2d');f.fillStyle='#5f5f5f';f.font='28px Arial, sans-serif';f.textAlign='right';f.textBaseline='middle';f.direction='rtl';f.fillText('لا تشمل المكافآت المصروفة مسبقاً. تشمل الخصومات الجزاءات والتأخير.',2380,24);doc.addImage(fc.toDataURL('image/png'),'PNG',left,H-12,right-left,6)}else doc.text('Paid bonuses are excluded. Deductions include disciplinary deductions and lateness.',left,H-8);
   doc.save('KUBU-Payroll-'+month+'.pdf');
  }).catch(e=>{alert('Could not create the PDF. Please check your internet connection and try again.');console.error(e)});
