@@ -621,16 +621,20 @@ document.addEventListener('click',e=>{
   if(a==='managerNotificationsReadAll')await q(sb.from('manager_notifications').update({read_at:new Date().toISOString()}).eq('manager_id',me.id).is('read_at',null));
   if(a==='weeklyRestReverse'){const entry=(D.weeklyRestLedger||[]).find(r=>String(r.id)===String(id));if(!entry||entry.reversed_at)throw new Error('This weekly-rest record is no longer available to cancel.');if(!confirm(lang==='ar'?'هل تريد إلغاء حركة رصيد الراحة هذه؟ سيتم تحديث الرصيد تلقائياً.':'Cancel this weekly-rest entry? The balance will be recalculated automatically.'))return;const note=prompt(lang==='ar'?'سبب الإلغاء (اختياري)':'Cancellation reason (optional)')||'';await q(sb.rpc('manage_weekly_rest',{p_action:'reverse',p_employee:entry.user_id,p_target_id:Number(id),p_note:note}));return L('weeklyDone');}
   if(a==='weeklyCalendarSave'){
-   const rest=[...new Set(weeklyCalendarDraftRest)].sort(),annual=[...new Set(weeklyCalendarDraftAnnual)].sort();
-   if(!rest.length&&!annual.length)throw new Error('Choose at least one weekly-rest day or annual-leave day.');
+   const rest=[...new Set(weeklyCalendarDraftRest)].sort(),leaveDates=[...new Set(weeklyCalendarDraftAnnual)].sort();
+   if(weeklyCalendarMode!=='rest'){
+    if(!leaveDates.length)throw new Error('Choose at least one leave date.');
+    const leaveName={annual:'annual leave',sick:'sick leave',unpaid:'unpaid leave'}[weeklyCalendarMode];
+    if(!confirm('Record '+leaveDates.length+' day(s) of '+leaveName+' for this employee? Balances and attendance will update.'))return;
+    await q(sb.rpc('manager_record_calendar_leave',{p_employee:weeklyRestEmployee,p_type:weeklyCalendarMode,p_dates:leaveDates,p_note:weeklyCalendarNote||null}));
+    weeklyCalendarKey='';return L('weeklyDone');
+   }
+   if(!rest.length)throw new Error('Choose at least one weekly-rest day.');
    const byWeek=new Map();for(const d of rest){const w=mondayOfCalendar(d);byWeek.set(w,(byWeek.get(w)||0)+1);}if([...byWeek.values()].some(n=>n!==1))throw new Error('Choose exactly one weekly-rest day per week.');
-   if(annual.some(d=>rest.includes(d)))throw new Error('A date cannot be both weekly rest and annual leave.');
-   if(annual.length&&!confirm(lang==='ar'?'سيتم إضافة '+annual.length+' يوم إجازة سنوية وخصمها من الرصيد السنوي. هل تريد المتابعة؟':'This will record '+annual.length+' day(s) as annual leave and deduct them from the annual balance. Continue?'))return;
    if(!confirm(lang==='ar'?'تأكيد حفظ تغييرات التقويم وتحديث الأرصدة وسجل التعديلات؟':'Save these calendar changes and update employee balances and history?'))return;
    const note=weeklyCalendarNote||'Monthly manager calendar update';
-   await q(sb.rpc('save_weekly_rest_calendar',{p_employee:weeklyRestEmployee,p_month:weeklyRestMonth+'-01',p_rest_dates:rest,p_annual_dates:annual,p_note:note}));
-   weeklyCalendarKey='';
-   return L('weeklyDone');
+   await q(sb.rpc('save_weekly_rest_calendar',{p_employee:weeklyRestEmployee,p_month:weeklyRestMonth+'-01',p_rest_dates:rest,p_annual_dates:[],p_note:note}));
+   weeklyCalendarKey='';return L('weeklyDone');
   }
   if(a==='del')await q(sb.from('adjustments').delete().eq('id',id));
   if(a==='month')await q(sb.rpc(x,{p_user:id,p_month:month+'-01'}));
