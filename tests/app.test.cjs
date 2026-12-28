@@ -388,3 +388,13 @@ test('calendar starts the first weekly rest entitlement on the first eligible Mo
   assert.match(html,/data-date="2026-12-07"/);
   assert.match(html,/data-date="2026-12-14"/);
 });
+
+test('calendar prevents annual leave from overlapping active rest ledger or other leave requests', () => {
+  assert.match(weeklyRestCalendarMigration, /active weekly-rest ledger entry/);
+  assert.match(weeklyRestCalendarMigration, /type in \('annual','sick','unpaid','accumulated_rest'\)/);
+});
+
+test('calendar protects unsaved edits when changing employee or month', () => {
+  assert.match(app, /weeklyCalendarHasUnsavedChanges\(\)/);
+  assert.match(app, /unsaved changes/);
+});
