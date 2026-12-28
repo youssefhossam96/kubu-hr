@@ -13,6 +13,14 @@ test('manager portal defaults to payslips while preserving an explicitly selecte
   assert.match(app, /const tabs=me\.is_manager\?\['dashboard','home','managerNotifications','pay'/);
 });
 
+test('manager payslips include a quick daily bonus or deduction form for the selected employee', () => {
+  assert.match(app, /Quick daily bonus or deduction/);
+  assert.match(app, /data-f="adjust" data-id="\'+quickEmployee\.id\+'"/);
+  assert.match(app, /\['bonus',L\('bonus'\)\],\['deduction',L\('deduction'\)\]/);
+  assert.match(app, /quickEmployee\?'<section class="pay-quick-entry"/);
+  assert.match(app, /name="paid_already"/);
+});
+
 test('application JavaScript parses without syntax errors', () => {
   assert.doesNotThrow(() => new Function(app));
 });
