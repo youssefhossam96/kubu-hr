@@ -23,7 +23,7 @@ begin
       if v_existing.type=p_type and v_existing.status='Approved' then continue;
       elsif v_existing.type=p_type and v_existing.status='Pending'
         and v_existing.start_date=v_date and coalesce(v_existing.to_date,v_existing.start_date)=v_date then
-        if p_type in ('annual','sick') and public.limit_error(p_employee,p_type,v_date,1,v_existing.id) is not null then raise exception case when p_type='annual' then 'noAnnual' else 'noSick' end; end if;
+        if p_type in ('annual','sick') and public.limit_error(p_employee,p_type,v_date,1,v_existing.id) is not null then if p_type='annual' then raise exception 'noAnnual'; else raise exception 'noSick'; end if; end if;
         update public.requests set status='Approved',decided_by=auth.uid(),decided_at=now(),
           manager_comment=concat_ws(E'\n',nullif(manager_comment,''),'Approved from manager calendar'||case when v_note is null then '' else ': '||v_note end),
           employee_seen_at=null where id=v_existing.id;
