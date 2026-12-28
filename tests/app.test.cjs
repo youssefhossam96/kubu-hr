@@ -461,6 +461,14 @@ test('manager calendar supports annual, sick and unpaid leave using one shared l
   assert.match(app, /r\.type==='sick'&&r\.status==='Approved'&&String\(r\.start_date\)\.startsWith\(year\)/);
 });
 
+test('manager calendar displays separate annual, sick and unpaid leave states and remaining balances', () => {
+  assert.match(app, /sick-draft/);
+  assert.match(app, /unpaid-draft/);
+  assert.match(app, /Paid sick leave remaining/);
+  assert.match(app, /legend-teal/);
+  assert.match(app, /legend-purple/);
+});
+
 test('manual and employee-approved sick leave both consume the five-day allowance without requiring a report', () => {
   assert.match(app, /sum\('sick',y\)\)/);
   assert.doesNotMatch(app, /sum\('sick',y,r=>r\.report_path\)/);
