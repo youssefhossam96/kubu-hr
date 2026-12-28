@@ -461,6 +461,13 @@ test('manager calendar supports annual, sick and unpaid leave using one shared l
   assert.match(app, /r\.type==='sick'&&r\.status==='Approved'&&String\(r\.start_date\)\.startsWith\(year\)/);
 });
 
+test('manual and employee-approved sick leave both consume the five-day allowance without requiring a report', () => {
+  assert.match(app, /sum\('sick',y\)\)/);
+  assert.doesNotMatch(app, /sum\('sick',y,r=>r\.report_path\)/);
+  assert.match(app, /r\.type==='sick'&&r\.status==='Approved'&&String\(r\.start_date\)\.startsWith\(year\)/);
+  assert.match(managerCalendarLeaveMigration, /public\.limit_error\(p_employee,'sick'/);
+});
+
 test('weekly work schedule reads manager-entered and employee-approved leave from approved requests', () => {
   assert.match(app, /const approved=\(requests\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
   assert.match(app, /approved=\(D\.reqs\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
