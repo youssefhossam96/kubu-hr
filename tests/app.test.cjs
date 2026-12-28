@@ -8,6 +8,11 @@ const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
 const weeklyRestMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-management.sql'), 'utf8');
 const weeklyRestAutomationMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-automatic-and-swaps.sql'), 'utf8');
 
+test('manager portal defaults to payslips while preserving an explicitly selected tab', () => {
+  assert.match(app, /me=person\(session\.user\.id\);if\(me\.is_manager&&tab==='home'\)tab='pay';/);
+  assert.match(app, /const tabs=me\.is_manager\?\['dashboard','home','managerNotifications','pay'/);
+});
+
 test('application JavaScript parses without syntax errors', () => {
   assert.doesNotThrow(() => new Function(app));
 });
