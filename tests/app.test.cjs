@@ -352,7 +352,7 @@ test('calendar historical corrections reverse old automatic ledger events and pr
 
 test('additional calendar days are approved annual leave with annual balance validation and employee notification', () => {
   assert.match(weeklyRestCalendarMigration, /public\.limit_error\(p_employee,'annual',v_date,1,null\)/);
-  assert.match(weeklyRestCalendarMigration, /'annual','Approved'/);
+  assert.match(weeklyRestCalendarMigration, /p_employee,'annual',v_date,1,v_date,'Approved'/);
   assert.match(weeklyRestCalendarMigration, /annual_leave_manager_scheduled/);
   assert.match(weeklyRestCalendarMigration, /public\.employee_notifications/);
 });
