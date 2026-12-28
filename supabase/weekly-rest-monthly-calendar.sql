@@ -44,16 +44,6 @@ begin
   for update;
   if not found then raise exception 'Employee not found or inactive.'; end if;
 
-  select ep.start_date,ep.end_date into v_employment_start,v_employment_end
-  from public.employee_employment_periods ep
-  where ep.user_id=p_employee
-  order by ep.start_date desc
-  limit 1;
-  v_employment_start := greatest(coalesce(v_employment_start,date '2026-12-01'),date '2026-12-01');
-  v_employment_end := coalesce(v_employment_end,v_profile.employment_end_date);
-  v_first_eligible_week := date_trunc('week',v_employment_start::timestamp)::date;
-  if v_first_eligible_week < v_employment_start then v_first_eligible_week := v_first_eligible_week+7; end if;
-
   perform pg_advisory_xact_lock(hashtextextended(p_employee::text,0));
 
   v_month_start := p_month;
@@ -99,6 +89,29 @@ begin
   for v_week_start in
     select generate_series(v_first_week,v_last_week,interval '7 days')::date
   loop
+    v_employment_start := null;
+    v_employment_end := null;
+    if exists (select 1 from public.employee_employment_periods ep where ep.user_id=p_employee) then
+      select ep.start_date,ep.end_date into v_employment_start,v_employment_end
+      from public.employee_employment_periods ep
+      where ep.user_id=p_employee
+        and ep.start_date<=v_week_start+6
+        and (ep.end_date is null or ep.end_date>=v_week_start)
+      order by ep.start_date desc
+      limit 1;
+      if v_employment_start is null then
+        if exists (select 1 from jsonb_array_elements_text(p_rest_dates) d(value) where date_trunc('week',d.value::date::timestamp)::date=v_week_start) then
+          raise exception 'Weekly rest cannot be scheduled outside an employee employment period.';
+        end if;
+        continue;
+      end if;
+    else
+      v_employment_start := date '2026-12-01';
+      v_employment_end := v_profile.employment_end_date;
+    end if;
+    v_employment_start := greatest(v_employment_start,date '2026-12-01');
+    v_first_eligible_week := date_trunc('week',v_employment_start::timestamp)::date;
+    if v_first_eligible_week < v_employment_start then v_first_eligible_week := v_first_eligible_week+7; end if;
     if v_week_start < v_first_eligible_week then
       if exists (select 1 from jsonb_array_elements_text(p_rest_dates) d(value) where date_trunc('week',d.value::date::timestamp)::date=v_week_start) then
         raise exception 'Weekly rest cannot be scheduled before the employee eligibility period.';
@@ -192,7 +205,16 @@ begin
     from jsonb_array_elements_text(coalesce(p_annual_dates,'[]'::jsonb))
     order by value
   loop
-    if v_date < v_employment_start or (v_employment_end is not null and v_date > v_employment_end) then
+    if exists (select 1 from public.employee_employment_periods ep where ep.user_id=p_employee) then
+      if not exists (
+        select 1 from public.employee_employment_periods ep
+        where ep.user_id=p_employee
+          and greatest(ep.start_date,date '2026-12-01')<=v_date
+          and (ep.end_date is null or ep.end_date>=v_date)
+      ) then
+        raise exception 'Annual leave must fall within an employee employment period.';
+      end if;
+    elsif v_date<date '2026-12-01' or (v_profile.employment_end_date is not null and v_date>v_profile.employment_end_date) then
       raise exception 'Annual leave must fall within the employee employment period.';
     end if;
     if exists (
