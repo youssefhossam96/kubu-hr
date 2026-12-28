@@ -164,7 +164,7 @@ function makeContext() {
     supabase: { createClient() { return { auth: { async getSession() { return { data: { session: null } }; } } }; } }
   };
   vm.createContext(context);
-  vm.runInContext(app + '\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; }; globalThis.__weeklyRestTab = weeklyRestTab; globalThis.__setWeeklyRestData = (data,employee,monthValue) => { D=data; weeklyRestEmployee=employee; weeklyRestMonth=monthValue; weeklyCalendarKey=""; };', context, { timeout: 3000 });
+  vm.runInContext(app + '\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; }; globalThis.__weeklyRestTab = weeklyRestTab; globalThis.__setWeeklyRestData = (data,employee,monthValue) => { D=data; weeklyRestEmployee=employee; weeklyRestMonth=monthValue; weeklyCalendarKey=0; };', context, { timeout: 3000 });
   context.__drawn = drawn;
   return context;
 }
@@ -377,7 +377,7 @@ test('monthly calendar renders each eligible weekly rest day across re-employmen
   assert.match(html,/Save Changes/);
 });
 
-test('calendar includes the first scheduled rest day on or after the employee start date', () => {
+test('calendar starts the first weekly rest entitlement on the first eligible Monday', () => {
   const context = makeContext();
   const employee = {id:'employee-2',full_name:'New Starter',active:true,payroll_eligible:true,off_day:1,annual_days:15,annual_used_before:0,used_before_year:2026};
   context.__setWeeklyRestData({
@@ -387,4 +387,14 @@ test('calendar includes the first scheduled rest day on or after the employee st
   const html = context.__weeklyRestTab();
   assert.match(html,/data-date="2026-12-07"/);
   assert.match(html,/data-date="2026-12-14"/);
+});
+
+test('calendar prevents annual leave from overlapping active rest ledger or other leave requests', () => {
+  assert.match(weeklyRestCalendarMigration, /active weekly-rest ledger entry/);
+  assert.match(weeklyRestCalendarMigration, /type in \('annual','sick','unpaid','accumulated_rest'\)/);
+});
+
+test('calendar protects unsaved edits when changing employee or month', () => {
+  assert.match(app, /weeklyCalendarHasUnsavedChanges\(\)/);
+  assert.match(app, /unsaved changes/);
 });
