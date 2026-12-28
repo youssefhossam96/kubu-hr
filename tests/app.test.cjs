@@ -18,7 +18,7 @@ test('manager payslips include a quick daily bonus or deduction form for the sel
   assert.match(app, /data-f="adjust" data-quick="true" data-id=/);
   assert.match(app, /\['bonus',L\('bonus'\)\],\['deduction',L\('deduction'\)\]/);
   assert.match(app, /quickEmployee\?'<section class="pay-quick-entry"/);
-  assert.match(app, /name="paid_already"/);
+  assert.match(app, /sel\('paid_already'/);
 });
 
 test('quick deduction uses the entered amount instead of the legacy day-based deduction calculator', () => {
