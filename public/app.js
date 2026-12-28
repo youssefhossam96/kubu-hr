@@ -145,16 +145,18 @@ function weeklyRestTab(){
   let firstWeek=mondayOf(start);if(firstWeek<start)firstWeek=addDays(firstWeek,7);
   return {start,firstWeek,end:p.end_date||null};
  });
- const employmentEligible=date=>rows.some(r=>r.user_id===weeklyRestEmployee&&r.event_type==='earned'&&r.event_date===date&&!r.reversed_at)||periodRules.some(p=>mondayOf(date)>=p.firstWeek&&date>=p.start&&(!p.end||date<=p.end));
+ const employmentEligible=date=>periodRules.some(p=>date>=p.start&&(!p.end||date<=p.end));
  const defaultForWeek=week=>addDays(week,(Number(selected.off_day||0)+6)%7);
  const scheduledForMonth=()=>{
   const result=[],first=mondayOf(monthStart),last=mondayOf(addDays(monthEnd,-1));
   for(let w=first;w<=last;w=addDays(w,7)){
    const ov=overridesForEmployee.find(r=>r.week_start===w);
+   if(ov?.accumulate)continue;
    const d=ov?.rest_date||defaultForWeek(w);
    if(d>=monthStart&&d<monthEnd&&employmentEligible(d))result.push(d);
   }
-  return result;
+  rows.filter(r=>r.user_id===weeklyRestEmployee&&r.event_type==='used'&&r.source==='calendar'&&!r.reversed_at&&r.event_date>=monthStart&&r.event_date<monthEnd).forEach(r=>result.push(r.event_date));
+  return [...new Set(result)].sort();
  };
  const existingLeaves={annual:new Set(),sick:new Set(),unpaid:new Set()};
  (D.reqs||[]).filter(r=>r.user_id===weeklyRestEmployee&&['annual','sick','unpaid'].includes(r.type)&&r.status==='Approved').forEach(r=>{
@@ -590,7 +592,7 @@ async function run(fn){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return;const {a,id,x}=b.dataset;
- if(a==='weeklyCalendarDay'){const date=b.dataset.date;if(!date||!weeklyCalendarKey)return;if(['annual','sick','unpaid'].includes(weeklyCalendarMode)){if(weeklyCalendarDraftRest.includes(date))return;if(weeklyCalendarDraftAnnual.includes(date))weeklyCalendarDraftAnnual=weeklyCalendarDraftAnnual.filter(d=>d!==date);else weeklyCalendarDraftAnnual=[...weeklyCalendarDraftAnnual,date];}else{if(weeklyCalendarDraftAnnual.includes(date))return;if(weeklyCalendarDraftRest.includes(date))weeklyCalendarDraftRest=weeklyCalendarDraftRest.filter(d=>d!==date);else{const week=mondayOfCalendar(date);weeklyCalendarDraftRest=weeklyCalendarDraftRest.filter(d=>mondayOfCalendar(d)!==week);weeklyCalendarDraftRest=[...weeklyCalendarDraftRest,date];}}return render();}
+ if(a==='weeklyCalendarDay'){const date=b.dataset.date;if(!date||!weeklyCalendarKey)return;if(['annual','sick','unpaid'].includes(weeklyCalendarMode)){if(weeklyCalendarDraftRest.includes(date))return;if(weeklyCalendarDraftAnnual.includes(date))weeklyCalendarDraftAnnual=weeklyCalendarDraftAnnual.filter(d=>d!==date);else weeklyCalendarDraftAnnual=[...weeklyCalendarDraftAnnual,date];}else{if(weeklyCalendarDraftAnnual.includes(date))return;if(weeklyCalendarDraftRest.includes(date))weeklyCalendarDraftRest=weeklyCalendarDraftRest.filter(d=>d!==date);else weeklyCalendarDraftRest=[...weeklyCalendarDraftRest,date];}return render();}
  if(a==='weeklyCalendarMode'){weeklyCalendarMode=['rest','annual','sick','unpaid'].includes(x)?x:'rest';weeklyCalendarDraftAnnual=[];return render();}
  if(a==='weeklyCalendarMonth'){if(weeklyCalendarHasUnsavedChanges()&&!confirm(lang==='ar'?'لديك تغييرات غير محفوظة. هل تريد تجاهلها والانتقال إلى شهر آخر؟':'You have unsaved changes. Discard them and switch months?'))return render();const d=new Date(weeklyRestMonth+'-01T12:00:00');d.setMonth(d.getMonth()+(x==='next'?1:-1));weeklyRestMonth=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');weeklyCalendarKey='';return render();}
 
@@ -632,11 +634,9 @@ document.addEventListener('click',e=>{
     await q(sb.rpc('manager_record_calendar_leave',{p_employee:weeklyRestEmployee,p_type:weeklyCalendarMode,p_dates:leaveDates,p_note:weeklyCalendarNote||null}));
     weeklyCalendarKey='';return L('weeklyDone');
    }
-   if(!rest.length)throw new Error('Choose at least one weekly-rest day.');
-   const byWeek=new Map();for(const d of rest){const w=mondayOfCalendar(d);byWeek.set(w,(byWeek.get(w)||0)+1);}if([...byWeek.values()].some(n=>n!==1))throw new Error('Choose exactly one weekly-rest day per week.');
-   if(!confirm(lang==='ar'?'تأكيد حفظ تغييرات التقويم وتحديث الأرصدة وسجل التعديلات؟':'Save these calendar changes and update employee balances and history?'))return;
+   if(!confirm(lang==='ar'?'سيتم حفظ '+rest.length+' يوم راحة وتحديث رصيد الراحة المتراكم. هل تريد المتابعة؟':'Save '+rest.length+' weekly-rest day(s), accumulate all other eligible weekly rests, and update the balance?'))return;
    const note=weeklyCalendarNote||'Monthly manager calendar update';
-   await q(sb.rpc('save_weekly_rest_calendar',{p_employee:weeklyRestEmployee,p_month:weeklyRestMonth+'-01',p_rest_dates:rest,p_annual_dates:[],p_note:note}));
+   await q(sb.rpc('manager_save_weekly_rest_calendar',{p_employee:weeklyRestEmployee,p_month:weeklyRestMonth+'-01',p_rest_dates:rest,p_note:note}));
    weeklyCalendarKey='';return L('weeklyDone');
   }
   if(a==='del')await q(sb.from('adjustments').delete().eq('id',id));
