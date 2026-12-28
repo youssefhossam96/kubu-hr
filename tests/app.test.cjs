@@ -220,7 +220,8 @@ test('weekly-rest schedule defaults respect the employee day off and weekly over
 
 test('weekly-rest monthly report includes correction movement and final balance', () => {
   assert.match(app, /weeklyCorrections/);
-  assert.match(app, /closing=opening\+earned-taken;/);
+  assert.match(app, /const priorCorrections=movement\.filter\(r=>r\.reversed_at&&r\.event_date<monthStart/);
+  assert.match(app, /const closing=opening\+earned-taken\+priorCorrections;/);
   assert.match(app, /reversalDate\(r\)/);
   assert.match(app, /timeZone:'Africa\/Cairo'/);
 });
