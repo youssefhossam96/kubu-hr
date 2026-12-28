@@ -10,6 +10,7 @@ const weeklyRestAutomationMigration = fs.readFileSync(path.join(__dirname, '../s
 const weeklyRestCalendarMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-monthly-calendar.sql'), 'utf8');
 const weeklyRestPartialWeekCorrection = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-partial-launch-week-correction.sql'), 'utf8');
 const managerCalendarLeaveMigration = fs.readFileSync(path.join(__dirname, '../supabase/manager-calendar-manual-leave.sql'), 'utf8');
+const managerCalendarMultipleRestMigration = fs.readFileSync(path.join(__dirname, '../supabase/manager-calendar-multiple-weekly-rest.sql'), 'utf8');
 const annualSickLeaveBalanceMigration = fs.readFileSync(path.join(__dirname, '../supabase/annual-sick-leave-balance-limits.sql'), 'utf8');
 
 test('manager Requests tab remains selected after navigation and reload', () => {
@@ -359,6 +360,17 @@ test('calendar database RPC validates manager, employee, month, date lists and o
   assert.match(weeklyRestCalendarMigration, /Choose only one weekly-rest day in each week/);
   assert.match(weeklyRestCalendarMigration, /same Monday-to-Sunday week/);
   assert.match(weeklyRestCalendarMigration, /pg_advisory_xact_lock/);
+});
+
+test('manager calendar allows multiple accumulated rest days in one week and removes the one-day-per-week restriction', () => {
+  assert.match(app, /manager_save_weekly_rest_calendar/);
+  assert.match(app, /source==='calendar'/);
+  assert.match(app, /weeklyCalendarDraftRest=\[\.\.\.weeklyCalendarDraftRest,date\]/);
+  assert.match(managerCalendarMultipleRestMigration, /source in \('manual','weekly_entitlement','weekly_schedule','calendar'\)/);
+  assert.match(managerCalendarMultipleRestMigration, /calendar_multi_rest/);
+  assert.match(managerCalendarMultipleRestMigration, /Not enough accumulated weekly-rest balance/);
+  assert.doesNotMatch(managerCalendarMultipleRestMigration, /Choose only one weekly-rest day in each week/);
+  assert.doesNotMatch(managerCalendarMultipleRestMigration, /Each week represented in the calendar must have exactly one weekly-rest day/);
 });
 
 test('calendar historical corrections reverse old automatic ledger events and preserve audit history', () => {
