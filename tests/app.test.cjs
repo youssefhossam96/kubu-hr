@@ -19,7 +19,7 @@ test('manager payroll adjustment is the full existing adjustment form at the top
   const toolbar = app.indexOf("return picker+adjustmentForm+", panel);
   const employeeCards = app.indexOf("return '<section class=\"pay-employee-card\"", toolbar);
   assert.ok(picker >= 0 && panel > picker && toolbar > panel && employeeCards > toolbar);
-  assert.match(app, /data-f="adjust" data-id="\'+selectedEmployee\.id\+'" class="pay-adjust-form"/);
+  assert.ok(app.includes(`data-f="adjust" data-id="'+selectedEmployee.id+'" class="pay-adjust-form"`));
   for (const field of ['loan','bonus','deduction','delay','overtime']) assert.match(app, new RegExp('data-adjust-for="'+field+'"'));
   assert.doesNotMatch(app, /pay-quick-entry|pay-quick-form|data-quick="true"/);
   assert.doesNotMatch(app, /<details class="pay-add"/);
