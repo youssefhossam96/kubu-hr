@@ -432,3 +432,11 @@ test('calendar protects unsaved edits when changing employee or month', () => {
   assert.match(app, /weeklyCalendarHasUnsavedChanges\(\)/);
   assert.match(app, /unsaved changes/);
 });
+
+test('background refresh never replaces an open form after mobile select blur', () => {
+  assert.match(app, /const hasOpenForm=\(\)=>!!document\.querySelector\('#app form'\)/);
+  assert.match(app, /const refreshWhenSafe=label=>\{if\(me&&!document\.hidden&&!busy&&!hasOpenForm\(\)\)load\(\)/);
+  assert.match(app, /setInterval\(\(\)=>refreshWhenSafe\('Background refresh failed'\),10000\)/);
+  assert.match(app, /addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden\)refreshWhenSafe\('Notification refresh failed'\)\}\)/);
+  assert.doesNotMatch(app, /!document\.activeElement\?\.closest\?\.\('form'\)/);
+});
