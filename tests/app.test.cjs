@@ -385,6 +385,6 @@ test('calendar does not schedule weekly rest before the first complete eligible 
     employmentPeriods:[{user_id:'employee-2',start_date:'2026-12-02',end_date:null}]
   },'employee-2','2026-12');
   const html = context.__weeklyRestTab();
-  assert.doesNotMatch(html,/data-date="2026-12-07"/);
+  assert.match(html,/data-date="2026-12-07"[^>]*disabled/);
   assert.match(html,/data-date="2026-12-14"/);
 });
