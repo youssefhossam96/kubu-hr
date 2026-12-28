@@ -8,6 +8,7 @@ const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
 const weeklyRestMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-management.sql'), 'utf8');
 const weeklyRestAutomationMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-automatic-and-swaps.sql'), 'utf8');
 const weeklyRestCalendarMigration = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-monthly-calendar.sql'), 'utf8');
+const weeklyRestPartialWeekCorrection = fs.readFileSync(path.join(__dirname, '../supabase/weekly-rest-partial-launch-week-correction.sql'), 'utf8');
 
 test('manager portal defaults to payslips while preserving an explicitly selected tab', () => {
   assert.match(app, /me=person\(session\.user\.id\);if\(me\.is_manager&&tab==='home'\)tab='pay';/);
@@ -359,6 +360,24 @@ test('additional calendar days are approved annual leave with annual balance val
 
 test('historical monthly calendars load all schedule overrides, not only a recent-page limit', () => {
   assert.match(app, /weekly_rest_overrides[\s\S]*?range\(offset,offset\+999\)/);
+});
+
+test('partial feature-launch week ledger corrections are reversible and audited', () => {
+  assert.match(weeklyRestPartialWeekCorrection, /week_start=date '2026-11-30'/);
+  assert.match(weeklyRestPartialWeekCorrection, /event_date=date '2026-12-01'/);
+  assert.match(weeklyRestPartialWeekCorrection, /set reversed_at=now\(\)/);
+  assert.match(weeklyRestPartialWeekCorrection, /weekly_rest_override_audit/);
+  assert.match(weeklyRestPartialWeekCorrection, /first eligible full week began 2026-12-07/);
+});
+
+test('calendar marks today as a past/current rest day, not an upcoming rest day', () => {
+  assert.match(app, /past=date<=today\(\)/);
+});
+
+test('monthly earned and taken totals exclude reversed ledger events and closing uses net movements', () => {
+  assert.match(app, /event_type==='earned'&&!r\.reversed_at&&r\.event_date>=monthStart/);
+  assert.match(app, /event_type==='used'&&!r\.reversed_at&&r\.event_date>=monthStart/);
+  assert.match(app, /const closing=opening\+earned-taken;/);
 });
 
 test('monthly calendar renders each eligible weekly rest day across re-employment periods', () => {
