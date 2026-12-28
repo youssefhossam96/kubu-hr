@@ -356,3 +356,7 @@ test('additional calendar days are approved annual leave with annual balance val
   assert.match(weeklyRestCalendarMigration, /annual_leave_manager_scheduled/);
   assert.match(weeklyRestCalendarMigration, /public\.employee_notifications/);
 });
+
+test('historical monthly calendars load all schedule overrides, not only a recent-page limit', () => {
+  assert.match(app, /weekly_rest_overrides[\s\S]*?range\(offset,offset\+999\)/);
+});
