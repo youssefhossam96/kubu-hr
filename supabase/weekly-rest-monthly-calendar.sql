@@ -222,7 +222,7 @@ begin
     'weekly_rest_balance',v_balance
   );
 end;
-$function$
+$function$;
 
 
 revoke all on function public.save_weekly_rest_calendar(uuid,date,jsonb,jsonb,text) from public,anon;
