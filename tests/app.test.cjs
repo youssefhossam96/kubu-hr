@@ -444,3 +444,7 @@ test('background refresh never replaces an open form after mobile select blur', 
 test('payroll adjustment dropdown defaults to deduction', () => {
   assert.match(app, /sel\('kind',\['deduction','loan','bonus','delay','overtime'\]\.map\(k=>\[k,L\(k\)\]\)\)/);
 });
+
+test('weekly-rest calendar includes previously recorded earned rest days even in the launch partial week', () => {
+  assert.match(app, /rows\.some\(r=>r\.user_id===weeklyRestEmployee&&r\.event_type==='earned'&&r\.event_date===date&&!r\.reversed_at\)\|\|periodRules\.some/);
+});
