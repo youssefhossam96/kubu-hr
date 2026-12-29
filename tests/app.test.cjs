@@ -490,7 +490,7 @@ test('manual and employee-approved sick leave both consume the five-day allowanc
 });
 
 test('weekly work schedule reads manager-entered and employee-approved leave from approved requests', () => {
-  assert.match(app, /const approved=\(requests\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
+  assert.match(app, /const approved=\(requests\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap','accumulated_rest'\]\.includes\(r\.type\)\)/);
   assert.match(app, /approved=\(D\.reqs\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap','accumulated_rest'\]\.includes\(r\.type\)\)/);
 });
 
