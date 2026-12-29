@@ -499,7 +499,7 @@ test('weekly schedule report loads and applies manager calendar rest-day overrid
   assert.match(app, /weeklyScheduleCard\(rp\.d,people,D\.reqs\|\|\[\],D\.weeklyScheduleOverrides\|\|\[\]\)/);
   assert.match(app, /manual\.find\(o=>o\.user_id===p\.id&&String\(o\.week_start\)/);
   assert.match(app, /start\.setDate\(start\.getDate\(\)-\(\(start\.getDay\(\)\+6\)%7\)\)/);
-  assert.match(app, /const manual=D\.weeklyScheduleOverrides\|\|\[\]/);
+  assert.match(app, /manual=D\.weeklyScheduleOverrides\|\|\[\]/);
 });
 
 test('weekly schedule report is a live today staffing overview with current leave and weekly-rest balances', () => {
