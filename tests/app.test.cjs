@@ -580,13 +580,12 @@ test('annual and paid sick leave requests share yearly allowance validation', ()
 
 test('weekly schedule PDF mirrors screen status precedence and prints the same annual, sick and weekly-rest balances', () => {
   const pdf=app.slice(app.indexOf('function downloadWeeklyScheduleReport'),app.indexOf('function reports()'));
-  assert.match(pdf, /const swappedOut=approved\\.find/);
-  assert.match(pdf, /if\\(swappedOut\\)return 'working'/);
-  assert.match(pdf, /o\\.accumulate&&Number\\(p\\.off_day\\)===d\\.getDay\\(\\)/);
-  assert.match(pdf, /Annual left/);
-  assert.match(pdf, /Sick left/);
-  assert.match(pdf, /Rest balance/);
-  assert.match(pdf, /balance:/);
-  assert.match(pdf, /!r\\.reversed_at/);
-  assert.match(pdf, /accumulated_rest:'Accumulated weekly rest'/);
+  for (const fragment of [
+    'const swappedOut=approved.find',
+    "if(swappedOut)return 'working'",
+    'o.accumulate&&Number(p.off_day)===d.getDay()',
+    'Annual left','Sick left','Rest balance',
+    'balance:','!r.reversed_at',
+    "accumulated_rest:'Accumulated weekly rest'"
+  ]) assert.ok(pdf.includes(fragment), 'weekly schedule PDF is missing: '+fragment);
 });
