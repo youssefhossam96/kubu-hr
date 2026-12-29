@@ -502,6 +502,18 @@ test('weekly schedule report loads and applies manager calendar rest-day overrid
   assert.match(app, /const manual=D\.weeklyScheduleOverrides\|\|\[\]/);
 });
 
+test('weekly schedule report is a live today staffing overview with current leave and weekly-rest balances', () => {
+  assert.match(app, /D\.weeklyRestLedger=ledger/);
+  assert.match(app, /Who is working today/);
+  assert.match(app, /today-staff-counts/);
+  assert.match(app, /Annual left/);
+  assert.match(app, /Sick left/);
+  assert.match(app, /Rest balance/);
+  assert.match(app, /accumulated_rest/);
+  assert.match(app, /o\.accumulate&&Number\(p\.off_day\)===d\.getDay\(\)/);
+  assert.match(app, /weeklyRestLedger\|\|\[\]/);
+});
+
 test('manual manager calendar leave creates approved records with duplicate and overlap protection', () => {
   assert.match(managerCalendarLeaveMigration, /public\.is_manager\(\)/);
   assert.match(managerCalendarLeaveMigration, /p_type not in \('annual','sick','unpaid'\)/);
