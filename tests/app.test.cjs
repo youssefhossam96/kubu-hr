@@ -578,14 +578,15 @@ test('annual and paid sick leave requests share yearly allowance validation', ()
 });
 
 
-test('weekly schedule PDF mirrors screen status precedence and prints the same annual, sick and weekly-rest balances', () => {
+test('weekly schedule PDF shows weekly statuses without leave or rest balances', () => {
   const pdf=app.slice(app.indexOf('function downloadWeeklyScheduleReport'),app.indexOf('function reports()'));
   for (const fragment of [
     'const swappedOut=approved.find',
     "if(swappedOut)return 'working'",
     'o.accumulate&&Number(p.off_day)===d.getDay()',
-    'Annual left','Sick left','Rest balance',
-    'balance:','!r.reversed_at',
+    'states:dates.map(d=>status(p,d))',
     "accumulated_rest:'Accumulated weekly rest'"
   ]) assert.ok(pdf.includes(fragment), 'weekly schedule PDF is missing: '+fragment);
+  for (const fragment of ['Annual left','Sick left','Rest balance','r.balance','annualLeft','sickLeft','restLeft'])
+    assert.ok(!pdf.includes(fragment), 'weekly schedule PDF should not show: '+fragment);
 });
