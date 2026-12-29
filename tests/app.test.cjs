@@ -576,3 +576,17 @@ test('annual and paid sick leave requests share yearly allowance validation', ()
   assert.match(annualSickLeaveBalanceMigration, /p\.sick_used_before/);
   assert.match(annualSickLeaveBalanceMigration, /total\+p_amount>5 then return 'noSick'/);
 });
+
+
+test('weekly schedule PDF mirrors screen status precedence and prints the same annual, sick and weekly-rest balances', () => {
+  const pdf=app.slice(app.indexOf('function downloadWeeklyScheduleReport'),app.indexOf('function reports()'));
+  assert.match(pdf, /const swappedOut=approved\\.find/);
+  assert.match(pdf, /if\\(swappedOut\\)return 'working'/);
+  assert.match(pdf, /o\\.accumulate&&Number\\(p\\.off_day\\)===d\\.getDay\\(\\)/);
+  assert.match(pdf, /Annual left/);
+  assert.match(pdf, /Sick left/);
+  assert.match(pdf, /Rest balance/);
+  assert.match(pdf, /balance:\\(ar\\?/);
+  assert.match(pdf, /!r\\.reversed_at/);
+  assert.match(pdf, /accumulated_rest:'Accumulated weekly rest'/);
+});
