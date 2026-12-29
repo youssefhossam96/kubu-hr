@@ -491,11 +491,11 @@ test('manual and employee-approved sick leave both consume the five-day allowanc
 
 test('weekly work schedule reads manager-entered and employee-approved leave from approved requests', () => {
   assert.match(app, /const approved=\(requests\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
-  assert.match(app, /approved=\(D\.reqs\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
+  assert.match(app, /approved=\(D\.reqs\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap','accumulated_rest'\]\.includes\(r\.type\)\)/);
 });
 
 test('weekly schedule report loads and applies manager calendar rest-day overrides in screen and PDF', () => {
-  assert.match(app, /if\(tab==='reports'&&me\.is_manager\)\{D\.weeklyScheduleOverrides=await q\(sb\.from\('weekly_rest_overrides'\)/);
+  assert.match(app, /if\(tab==='reports'&&me\.is_manager\)\{const \[overrides,ledger\]=await Promise\.all/);
   assert.match(app, /weeklyScheduleCard\(rp\.d,people,D\.reqs\|\|\[\],D\.weeklyScheduleOverrides\|\|\[\]\)/);
   assert.match(app, /manual\.find\(o=>o\.user_id===p\.id&&String\(o\.week_start\)/);
   assert.match(app, /start\.setDate\(start\.getDate\(\)-\(\(start\.getDay\(\)\+6\)%7\)\)/);
@@ -512,6 +512,12 @@ test('weekly schedule report is a live today staffing overview with current leav
   assert.match(app, /accumulated_rest/);
   assert.match(app, /o\.accumulate&&Number\(p\.off_day\)===d\.getDay\(\)/);
   assert.match(app, /weeklyRestLedger\|\|\[\]/);
+});
+
+test('schedule report fetches every request and manager override page, not only the first API page', () => {
+  assert.match(app, /sb\.from\('requests'\)[\s\S]{0,220}\.range\(offset,offset\+999\)/);
+  assert.match(app, /sb\.from\('weekly_rest_overrides'\)[\s\S]{0,220}\.range\(offset,offset\+999\)/);
+  assert.match(app, /sb\.from\('weekly_rest_ledger'\)[\s\S]{0,220}\.range\(offset,offset\+999\)/);
 });
 
 test('schedule report fetches the complete weekly-rest ledger in pages rather than silently truncating at the API row limit', () => {
