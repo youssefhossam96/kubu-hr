@@ -514,6 +514,28 @@ test('weekly schedule report is a live today staffing overview with current leav
   assert.match(app, /weeklyRestLedger\|\|\[\]/);
 });
 
+test('schedule report fetches the complete weekly-rest ledger in pages rather than silently truncating at the API row limit', () => {
+  assert.match(app, /for\(let offset=0;;offset\+=1000\)\{const page=await q\(sb\.from\('weekly_rest_ledger'\)/);
+  assert.match(app, /\.range\(offset,offset\+999\)/);
+  assert.match(app, /D\.weeklyRestLedger=ledger/);
+});
+
+test('schedule overview balance calculations match the employee annual and sick allowance rules', () => {
+  assert.match(app, /Number\(p\.used_before_year\)===Number\(dayKey\.slice\(0,4\)\)\?Number\(p\.annual_used_before\|\|0\):0/);
+  assert.match(app, /r\.type==='annual'&&r\.status==='Approved'/);
+  assert.match(app, /Math\.max\(0,5-\(Number\(p\.used_before_year\)===Number\(dayKey\.slice\(0,4\)\)\?Number\(p\.sick_used_before\|\|0\):0\)/);
+  assert.match(app, /r\.type==='sick'&&r\.status==='Approved'/);
+  assert.match(app, /!r\.reversed_at/);
+});
+
+test('schedule overview and PDF distinguish annual, sick, unpaid and accumulated weekly-rest categories', () => {
+  assert.match(app, /\['annual','sick','unpaid','swap','accumulated_rest'\]\.includes\(r\.type\)/);
+  assert.match(app, /\['accumulated_rest',lang==='ar'\?/);
+  assert.match(app, /counts\[k\]/);
+  assert.match(app, /accumulated_rest:'Accumulated weekly rest'/);
+  assert.match(app, /accumulated_rest:'راحة أسبوعية متراكمة'/);
+});
+
 test('manual manager calendar leave creates approved records with duplicate and overlap protection', () => {
   assert.match(managerCalendarLeaveMigration, /public\.is_manager\(\)/);
   assert.match(managerCalendarLeaveMigration, /p_type not in \('annual','sick','unpaid'\)/);
