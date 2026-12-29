@@ -534,6 +534,13 @@ test('schedule overview balance calculations match the employee annual and sick 
   assert.match(app, /!r\.reversed_at/);
 });
 
+test('approved employee weekly-rest swaps mark the original rest date as working and the replacement date as rest in screen and PDF', () => {
+  assert.match(app, /const swappedOut=approved\.find\(x=>x\.user_id===p\.id&&x\.type==='swap'&&String\(x\.start_date\|\|''\)\.slice\(0,10\)===date\)/);
+  assert.match(app, /Working \(rest swapped\)/);
+  assert.match(app, /if\(swappedOut\)return 'working'/);
+  assert.match(app, /x\.type==='swap'\?String\(x\.new_date\|\|x\.to_date\|\|''\)\.slice\(0,10\)===date/);
+});
+
 test('schedule overview and PDF distinguish annual, sick, unpaid and accumulated weekly-rest categories', () => {
   assert.match(app, /\['annual','sick','unpaid','swap','accumulated_rest'\]\.includes\(r\.type\)/);
   assert.match(app, /\['accumulated_rest',lang==='ar'\?/);
