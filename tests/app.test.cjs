@@ -494,6 +494,14 @@ test('weekly work schedule reads manager-entered and employee-approved leave fro
   assert.match(app, /approved=\(D\.reqs\|\|\[\]\)\.filter\(r=>r\.status==='Approved'&&\['annual','sick','unpaid','swap'\]\.includes\(r\.type\)\)/);
 });
 
+test('weekly schedule report loads and applies manager calendar rest-day overrides in screen and PDF', () => {
+  assert.match(app, /if\(tab==='reports'&&me\.is_manager\)\{D\.weeklyScheduleOverrides=await q\(sb\.from\('weekly_rest_overrides'\)/);
+  assert.match(app, /weeklyScheduleCard\(rp\.d,people,D\.reqs\|\|\[\],D\.weeklyScheduleOverrides\|\|\[\]\)/);
+  assert.match(app, /manual\.find\(o=>o\.user_id===p\.id&&String\(o\.week_start\)/);
+  assert.match(app, /start\.setDate\(start\.getDate\(\)-\(\(start\.getDay\(\)\+6\)%7\)\)/);
+  assert.match(app, /const manual=D\.weeklyScheduleOverrides\|\|\[\]/);
+});
+
 test('manual manager calendar leave creates approved records with duplicate and overlap protection', () => {
   assert.match(managerCalendarLeaveMigration, /public\.is_manager\(\)/);
   assert.match(managerCalendarLeaveMigration, /p_type not in \('annual','sick','unpaid'\)/);
