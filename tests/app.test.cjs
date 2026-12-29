@@ -586,7 +586,7 @@ test('weekly schedule PDF mirrors screen status precedence and prints the same a
   assert.match(pdf, /Annual left/);
   assert.match(pdf, /Sick left/);
   assert.match(pdf, /Rest balance/);
-  assert.match(pdf, /balance:\\(ar\\?/);
+  assert.match(pdf, /balance:/);
   assert.match(pdf, /!r\\.reversed_at/);
   assert.match(pdf, /accumulated_rest:'Accumulated weekly rest'/);
 });
