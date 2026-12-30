@@ -99,10 +99,24 @@ function reqCard(r){
 
  if(me.is_manager&&!mine&&['loan','annual','unpaid'].includes(r.type)&&r.status==='Approved')act+=btn('cancelApproved','cancelRequest',r.id);
  const statusClass=String(r.status||'').toLowerCase(),typeIcons={annual:'🌴',accumulated_rest:'🗓️',sick:'🩺',unpaid:'📅',late:'⏰',swap:'🔄',loan:'💰'};
- const dateLine=r.to_date?'<bdi>'+r.start_date+'</bdi> → <bdi>'+r.to_date+'</bdi>':'<bdi>'+r.start_date+'</bdi>';
- const amountLine=r.type==='loan'?`💵 ${L('requestedAmount')}: ${Number(r.amount||0).toLocaleString()} EGP${r.status==='Approved'&&r.new_amount!=null?` · ${L('approvedAmount')}: ${Number(r.new_amount).toLocaleString()} EGP`:''}`:(r.type==='swap'?'':(ar?'الكمية':'Amount')+': '+r.amount);
+ const requestDate=value=>value?new Date(String(value).slice(0,10)+'T12:00:00').toLocaleDateString(ar?'ar-EG':'en-GB',{day:'numeric',month:'long',year:'numeric'}):'';
+ const fmtAmount=value=>new Intl.NumberFormat(ar?'ar-EG':'en-EG',{maximumFractionDigits:2}).format(Number(value)||0);
+ const startDate=requestDate(r.start_date),endDate=requestDate(r.to_date),days=fmtAmount(r.amount);
+ const lateDuration=Number(r.amount)===0.5?(ar?'نصف ساعة':'half an hour'):(ar?fmtAmount(r.amount)+' ساعة':fmtAmount(r.amount)+' hour(s)');
+ const requestText=(()=>{
+  if(r.type==='late')return ar?'يطلب الموظف السماح له بالتأخر عن موعد العمل لمدة '+lateDuration+' بتاريخ '+startDate+'.':'The employee requests permission to arrive '+lateDuration+' late on '+startDate+'.';
+  if(r.type==='annual')return ar?'يطلب الموظف إجازة سنوية لمدة '+days+' '+(Number(r.amount)===1?'يوم':'أيام')+' من '+startDate+(endDate?' إلى '+endDate:'')+'.':'The employee requests '+days+' day(s) of annual leave from '+startDate+(endDate?' to '+endDate:'')+'.';
+  if(r.type==='sick')return ar?'يطلب الموظف إجازة مرضية لمدة '+days+' '+(Number(r.amount)===1?'يوم':'أيام')+' بداية من '+startDate+'.':'The employee requests '+days+' day(s) of sick leave starting '+startDate+'.';
+  if(r.type==='unpaid')return ar?'يطلب الموظف إجازة بدون مرتب لمدة '+days+' '+(Number(r.amount)===1?'يوم':'أيام')+' من '+startDate+(endDate?' إلى '+endDate:'')+'.':'The employee requests '+days+' day(s) of unpaid leave from '+startDate+(endDate?' to '+endDate:'')+'.';
+  if(r.type==='accumulated_rest')return ar?'يطلب الموظف إجازة مدفوعة لمدة '+days+' '+(Number(r.amount)===1?'يوم':'أيام')+' من رصيد الراحة المتراكم، بداية من '+startDate+'.':'The employee requests '+days+' day(s) of paid accumulated weekly rest starting '+startDate+'.';
+  if(r.type==='swap')return ar?'يطلب الموظف تبديل يوم الراحة الأسبوعية من '+startDate+' إلى '+endDate+'.':'The employee requests to swap the weekly rest day from '+startDate+' to '+endDate+'.';
+  if(r.type==='loan')return ar?'يطلب الموظف سلفة بقيمة '+fmtAmount(r.amount)+' جنيه.':'The employee requests a loan of EGP '+fmtAmount(r.amount)+'.';
+  return ar?'تفاصيل الطلب: '+days+' بتاريخ '+startDate+'.':'Request details: '+days+' on '+startDate+'.';
+ })();
+ const proposedText=r.status==='Proposed'?(ar?'الموعد المقترح: ':'Proposed date: ')+requestDate(r.new_date)+(r.new_amount!=null?' · '+(ar?'المدة: ':'Duration: ')+fmtAmount(r.new_amount):''):'';
+ const approvedLoan=r.type==='loan'&&r.status==='Approved'&&r.new_amount!=null?'<p class="request-detail-secondary">'+(ar?'المبلغ الموافق عليه: ':'Approved amount: ')+fmtAmount(r.new_amount)+' '+(ar?'جنيه':'EGP')+'</p>':'';
  const note=r.manager_comment?`<div class="request-manager-note"><b>💬 ${L('managerMessage')}</b><p>${esc(r.manager_comment)}</p></div>`:'';
- return `<article class="request-card ${statusClass}"><div class="request-card-top"><span class="request-type-icon">${typeIcons[r.type]||'📄'}</span><div class="request-card-title"><b>${L(r.type)}</b>${me.is_manager?' · '+esc(person(r.user_id).full_name):''}<small>${ar?'رقم الطلب':'Request'} #${r.id}</small></div><span class="request-status ${statusClass}">${L(r.status)}</span></div><div class="request-card-details"><span>📅 ${dateLine}</span><span>${amountLine}</span>${r.status==='Proposed'?'<span>↪ '+(ar?'المقترح':'Proposed')+': <bdi>'+r.new_date+'</bdi> ('+r.new_amount+')</span>':''}</div>${note}<div class="request-card-actions">${r.report_path?btn('report','view',r.id):''}${act}</div></article>`;
+ return `<article class="request-card ${statusClass}"><div class="request-card-top"><span class="request-type-icon">${typeIcons[r.type]||'📄'}</span><div class="request-card-title"><b>${L(r.type)}</b>${me.is_manager?' · '+esc(person(r.user_id).full_name):''}<small>${ar?'رقم الطلب':'Request'} #${r.id}</small></div><span class="request-status ${statusClass}">${L(r.status)}</span></div><div class="request-card-details"><p class="request-detail-sentence">${esc(requestText)}</p>${proposedText?'<p class="request-detail-secondary">↪ '+esc(proposedText)+'</p>':''}${approvedLoan}</div>${note}<div class="request-card-actions">${r.report_path?btn('report','view',r.id):''}${act}</div></article>`;
 }
 const list=a=>a.map(reqCard).join('')||`<p>${L('none')}</p>`;
 function employeePanel(){
