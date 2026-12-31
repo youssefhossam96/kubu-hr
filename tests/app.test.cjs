@@ -637,7 +637,7 @@ test('manager and employee payroll adjustment filters use the same payday-cycle 
 
 test('payslip history fetches the selected month through the archive-or-live payslip RPC', () => {
   assert.match(app,/D\.historyLiveSlip=await q\(sb\.rpc\('payslip',\{p_user:me\.is_manager\?hUser:me\.id,p_month:hMonth\+'-01'\}\)\)/);
-  assert.match(app,/const lines=snap\?\.lines\|\|D\.historyLiveSlip\|\|\[\]/);
+  assert.match(app,/lines=snap\?\.lines\|\|D\.historyLiveSlip\|\|\[\]/);
   assert.match(app,/Live · closes on payday|Live/);
 });
 
