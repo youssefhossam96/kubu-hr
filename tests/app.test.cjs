@@ -169,7 +169,7 @@ function makeContext() {
     supabase: { createClient() { return { auth: { async getSession() { return { data: { session: null } }; } } }; } }
   };
   vm.createContext(context);
-  vm.runInContext(app + '\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; }; globalThis.__weeklyRestTab = weeklyRestTab; globalThis.__setWeeklyRestData = (data,employee,monthValue) => { D=data; weeklyRestEmployee=employee; weeklyRestMonth=monthValue; weeklyCalendarKey=0; };', context, { timeout: 3000 });
+  vm.runInContext(app + '\nglobalThis.__moneyDetail = moneyDetail; globalThis.__setLang = value => { lang = value; }; globalThis.__weeklyRestTab = weeklyRestTab; globalThis.__paydayInMonth = paydayInMonth; globalThis.__payrollPaymentDate = payrollPaymentDate; globalThis.__payrollCycleBounds = payrollCycleBounds; globalThis.__payrollMonthFor = payrollMonthFor; globalThis.__setPayrollData = data => { D = data; }; globalThis.__setWeeklyRestData = (data,employee,monthValue) => { D=data; weeklyRestEmployee=employee; weeklyRestMonth=monthValue; weeklyCalendarKey=0; };', context, { timeout: 3000 });
   context.__drawn = drawn;
   return context;
 }
@@ -589,4 +589,64 @@ test('weekly schedule PDF shows weekly statuses without leave or rest balances',
   ]) assert.ok(pdf.includes(fragment), 'weekly schedule PDF is missing: '+fragment);
   for (const fragment of ['Annual left','Sick left','Rest balance','r.balance','annualLeft','sickLeft','restLeft'])
     assert.ok(!pdf.includes(fragment), 'weekly schedule PDF should not show: '+fragment);
+});
+
+
+test('payday cycle starts on the employee payday and ends exclusively on the next payday', () => {
+  const context = makeContext();
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__payrollCycleBounds({pay_day:5}, '2026-12'))), {start:'2026-12-05',end:'2027-01-05'});
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__payrollCycleBounds({pay_day:1}, '2026-12'))), {start:'2026-12-01',end:'2027-01-01'});
+  assert.deepEqual(JSON.parse(JSON.stringify(context.__payrollCycleBounds({pay_day:10}, '2026-12'))), {start:'2026-12-10',end:'2027-01-10'});
+});
+
+test('payday cycle clamps payment days to the last day of shorter months', () => {
+  const context = makeContext();
+  assert.equal(context.__paydayInMonth(31,'2027-02'),'2027-02-28');
+  assert.equal(context.__paydayInMonth(31,'2028-02'),'2028-02-29');
+  assert.equal(context.__paydayInMonth(30,'2027-02'),'2027-02-28');
+  assert.equal(context.__payrollPaymentDate(31,'2027-01'),'2027-02-28');
+});
+
+test('payday cycle boundaries are contiguous with no overlap or gap between salary months', () => {
+  const context = makeContext();
+  for (const payDay of [1,5,10,11,28,29,30,31]) {
+    const first = context.__payrollCycleBounds({pay_day:payDay},'2027-01');
+    const second = context.__payrollCycleBounds({pay_day:payDay},'2027-02');
+    assert.equal(first.end,second.start, 'payday cycles must meet exactly for pay day '+payDay);
+  }
+});
+
+test('payroll cycle uses a half-open date range so the next payday is not included twice', () => {
+  const context = makeContext();
+  const cycle = context.__payrollCycleBounds({pay_day:5},'2026-12');
+  const inCycle = date => date >= cycle.start && date < cycle.end;
+  assert.equal(inCycle('2026-12-04'),false);
+  assert.equal(inCycle('2026-12-05'),true);
+  assert.equal(inCycle('2027-01-04'),true);
+  assert.equal(inCycle('2027-01-05'),false);
+});
+
+test('manager and employee payroll adjustment filters use the same payday-cycle bounds', () => {
+  const context = makeContext();
+  const cycle = context.__payrollCycleBounds({pay_day:5},'2026-12');
+  const adjustments = ['2026-12-04','2026-12-05','2027-01-04','2027-01-05'];
+  assert.deepEqual(adjustments.filter(date => date >= cycle.start && date < cycle.end),['2026-12-05','2027-01-04']);
+  assert.match(app,/cycle=selectedEmployee\?payrollCycleBounds\(selectedEmployee,month\):null/);
+  assert.match(app,/String\(a\.date\)>=cycle\.start&&String\(a\.date\)<cycle\.end/);
+});
+
+test('payslip history fetches the selected month through the archive-or-live payslip RPC', () => {
+  assert.match(app,/D\.historyLiveSlip=await q\(sb\.rpc\('payslip',\{p_user:me\.is_manager\?hUser:me\.id,p_month:hMonth\+'-01'\}\)\)/);
+  assert.match(app,/const lines=snap\?\.lines\|\|D\.historyLiveSlip\|\|\[\]/);
+  assert.match(app,/Live · closes on payday|Live/);
+});
+
+test('employee history defaults to the prior salary month until that month is closed', () => {
+  const context = makeContext();
+  const employee = {id:'employee-1',pay_day:5};
+  context.__setPayrollData({closed:[]});
+  const previous = context.__payrollMonthFor(employee);
+  context.__setPayrollData({closed:[{user_id:'employee-1',month:previous+'-01'}]});
+  const current = context.__payrollMonthFor(employee);
+  assert.notEqual(current,previous);
 });
