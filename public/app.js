@@ -82,7 +82,7 @@ async function load(){
   await Promise.all(list.filter(p=>p.id===pUser).map(async p=>slips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:month+'-01'}))))}
  if(tab==='history'){
   if(!hUser)hUser=me.is_manager?(staff()[0]?.id||''):me.id;
-  if(!hMonth)hMonth=closed.filter(c=>c.user_id===(me.is_manager?hUser:me.id)).map(c=>c.month.slice(0,7)).sort().at(-1)||payrollMonthFor(person(me.is_manager?hUser:me.id));
+  if(!hMonth)hMonth=payrollMonthFor(person(me.is_manager?hUser:me.id));
   D.historySlips=await q(sb.from('closed_months').select('*').eq('user_id',me.is_manager?hUser:me.id).order('month',{ascending:false}));
   D.historyLiveSlip=await q(sb.rpc('payslip',{p_user:me.is_manager?hUser:me.id,p_month:hMonth+'-01'}));
   if(me.is_manager){const [daily,monthly,employment]=await Promise.all([q(sb.from('legacy_daily_updates').select('*').order('source_row')),q(sb.from('legacy_monthly_snapshots').select('*').order('month_date',{ascending:false})),q(sb.from('legacy_employee_rows').select('*').order('source_row'))]);D.legacyDaily=daily;D.legacyMonthly=monthly;D.legacyEmployment=employment;}
