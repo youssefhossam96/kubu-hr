@@ -78,8 +78,7 @@ async function load(){
  slips={};
  if(tab==='reports'&&me.is_manager){D.reportSlips={};await Promise.all(staff().map(async p=>D.reportSlips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:rp.d.slice(0,7)+'-01'}))))}if(tab==='reports'&&me.is_manager){const [overrides,ledger]=await Promise.all([(async()=>{const all=[];for(let offset=0;;offset+=1000){const page=await q(sb.from('weekly_rest_overrides').select('user_id,week_start,rest_date,accumulate').order('week_start',{ascending:false}).range(offset,offset+999));all.push(...page);if(page.length<1000)break;}return all;})(),(async()=>{const all=[];for(let offset=0;;offset+=1000){const page=await q(sb.from('weekly_rest_ledger').select('user_id,event_type,amount,reversed_at').order('event_date',{ascending:false}).range(offset,offset+999));all.push(...page);if(page.length<1000)break;}return all;})()]);D.weeklyScheduleOverrides=overrides;D.weeklyRestLedger=ledger;}
  if(tab==='pay'){const list=me.is_manager?staff():[me];
-  if(!pUser||!list.some(p=>p.id===pUser))pUser=list[0]?.id||'';
-  const selected=list.find(p=>p.id===pUser);if(selected)month=payrollMonthFor(selected);
+  if(!pUser||!list.some(p=>p.id===pUser)){pUser=list[0]?.id||'';const initial=list.find(p=>p.id===pUser);if(initial)month=payrollMonthFor(initial);}
   await Promise.all(list.filter(p=>p.id===pUser).map(async p=>slips[p.id]=await q(sb.rpc('payslip',{p_user:p.id,p_month:month+'-01'}))))}
  if(tab==='history'){
   if(!hUser)hUser=me.is_manager?(staff()[0]?.id||''):me.id;
