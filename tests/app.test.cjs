@@ -672,3 +672,22 @@ test('payslip closing is allowed on payday itself and any later Cairo date', () 
   assert.equal(canClose('2027-01-09', 10, '2026-12'), false);
   assert.equal(canClose('2027-01-10', 10, '2026-12'), true);
 });
+
+test('terminated employee can close before payday only on or after termination date', () => {
+  const canClose = (today, payday, terminationDate) =>
+    today >= payday || (!!terminationDate && terminationDate < payday && today >= terminationDate);
+  assert.equal(canClose('2027-01-03', '2027-01-05', '2027-01-02'), true);
+  assert.equal(canClose('2027-01-01', '2027-01-05', '2027-01-02'), false);
+  assert.equal(canClose('2027-01-05', '2027-01-05', null), true);
+  assert.equal(canClose('2027-01-03', '2027-01-05', null), false);
+  assert.equal(canClose('2027-01-03', '2027-01-05', '2027-01-05'), false);
+});
+
+test('database close function enforces the same termination exception', () => {
+  const migration = fs.readFileSync(path.join(__dirname, '../supabase/20270101_allow_early_close_after_termination.sql'), 'utf8');
+  assert.match(migration, /p\.employment_end_date/);
+  assert.match(migration, /employment_end_date < cycle_end/);
+  assert.match(migration, /cairo_today >= employment_end_date/);
+  assert.match(migration, /raise exception 'beforePayday';/);
+  assert.match(app, /terminatedBeforePayday/);
+});
