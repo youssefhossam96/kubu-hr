@@ -653,7 +653,7 @@ test('employee history defaults to the prior salary month until that month is cl
 
 test('manager cannot close a regular payslip before the employee payday', () => {
   const migration = fs.readFileSync(path.join(__dirname, '../supabase/20270101_allow_early_close_after_termination.sql'), 'utf8');
-  assert.match(migration, /cairo_today date := \\(now\\(\\) at time zone 'Africa\\/Cairo'\\)::date/);
+  assert.ok(migration.includes("cairo_today date := (now() at time zone 'Africa/Cairo')::date;"));
   assert.match(migration, /if cairo_today < cycle_end/);
   assert.match(migration, /raise exception 'beforePayday';/);
   assert.match(app, /const closePayday=payrollPaymentDate\\(p\\.pay_day,month\\)/);
