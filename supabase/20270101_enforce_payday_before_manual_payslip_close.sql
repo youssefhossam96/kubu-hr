@@ -41,7 +41,8 @@ begin
     raise exception 'futureMonth';
   end if;
 
-  if cairo_today < cycle_start then
+  -- The employee's payday for this payroll month is the next payday (cycle_end).
+  if cairo_today < cycle_end then
     raise exception 'beforePayday';
   end if;
 
