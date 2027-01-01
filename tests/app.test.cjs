@@ -656,9 +656,9 @@ test('manager cannot close a regular payslip before the employee payday', () => 
   assert.ok(migration.includes("cairo_today date := (now() at time zone 'Africa/Cairo')::date;"));
   assert.match(migration, /if cairo_today < cycle_end/);
   assert.match(migration, /raise exception 'beforePayday';/);
-  assert.match(app, /const closePayday=payrollPaymentDate\\(p\\.pay_day,month\\)/);
-  assert.match(app, /today\\(\\)>=closePayday\\|\\|terminatedBeforePayday/);
-  assert.match(app, /canClosePayslip\\?btn\\('month','close',p\\.id,'close_month'\\)/);
+  assert.ok(app.includes('const closePayday=payrollPaymentDate(p.pay_day,month)'));
+  assert.ok(app.includes('today()>=closePayday||terminatedBeforePayday'));
+  assert.ok(app.includes("canClosePayslip?btn('month','close',p.id,'close_month')"));
 });
 
 test('payslip closing is allowed on payday itself and any later Cairo date', () => {
