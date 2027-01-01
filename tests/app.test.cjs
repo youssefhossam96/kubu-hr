@@ -700,3 +700,13 @@ test('payslips without a manager closure remain live', () => {
   assert.equal((migration.match(/closed_by is not null/g) || []).length, 2);
   assert.match(migration, /union all[\s\S]*payslip_live/);
 });
+
+test('closing a payslip advances the selected employee to the next payroll month', () => {
+  assert.ok(app.includes("if(x==='close_month'){const next=new Date(month+'-01T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);month=next.toISOString().slice(0,7);pUser=id;}"));
+});
+
+test('legacy closure rows without a manager must not block adjustment deletion', () => {
+  const migration = fs.readFileSync(path.join(__dirname, '../supabase/20270101_fix_closed_month_guard_and_advance_payroll_month.sql'), 'utf8');
+  assert.match(migration, /and c\.closed_by is not null/);
+  assert.match(migration, /raise exception 'monthClosed'/);
+});
