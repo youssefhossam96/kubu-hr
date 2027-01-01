@@ -668,7 +668,7 @@ document.addEventListener('click',e=>{
    weeklyCalendarKey='';return L('weeklyDone');
   }
   if(a==='del')await q(sb.from('adjustments').delete().eq('id',id));
-  if(a==='month'){if(x==='close_month'&&!confirm(lang==='ar'?'تأكيد إغلاق قسيمة المرتب الحالية؟ سيتم حفظ نسخة نهائية ولن يمكن إضافة تعديلات جديدة.':'Close this payslip now? A final snapshot will be saved and no more adjustments can be added.'))return;await q(sb.rpc(x,{p_user:id,p_month:month+'-01'}));}
+  if(a==='month'){if(x==='close_month'&&!confirm(lang==='ar'?'تأكيد إغلاق قسيمة المرتب الحالية؟ سيتم حفظ نسخة نهائية ولن يمكن إضافة تعديلات جديدة.':'Close this payslip now? A final snapshot will be saved and no more adjustments can be added.'))return;await q(sb.rpc(x,{p_user:id,p_month:month+'-01'}));if(x==='close_month'){const next=new Date(month+'-01T12:00:00Z');next.setUTCMonth(next.getUTCMonth()+1);month=next.toISOString().slice(0,7);pUser=id;}}
   if(a==='backup'){const out={};for(const t of ['profiles','requests','adjustments','salary_changes','closed_months','audit_log','weekly_rest_ledger','weekly_rest_overrides','weekly_rest_override_audit','legacy_import_batches','legacy_employee_rows','legacy_daily_updates','legacy_monthly_snapshots']){out[t]=[];for(let i=0;;i+=1000){const d=await q(sb.from(t).select('*').range(i,i+999));out[t].push(...d);if(d.length<1000)break}}
    save(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),`kubu-backup-${today()}.json`)}
  });
