@@ -692,3 +692,11 @@ test('database close function enforces the same termination exception', () => {
   assert.match(migration, /raise exception 'beforePayday';/);
   assert.match(app, /terminatedBeforePayday/);
 });
+
+test('payslips without a manager closure remain live', () => {
+  assert.match(app, /closed_months').select\('\*'\).not\('closed_by','is',null\)/);
+  assert.match(app, /closed_months').select\('\*'\).not\('closed_by','is',null\)\.eq\('user_id'/);
+  const migration = fs.readFileSync(path.join(__dirname, '../supabase/20270101_only_manager_closed_payslips_are_frozen.sql'), 'utf8');
+  assert.equal((migration.match(/closed_by is not null/g) || []).length, 2);
+  assert.match(migration, /union all[\s\S]*payslip_live/);
+});
