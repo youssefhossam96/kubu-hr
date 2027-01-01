@@ -710,3 +710,9 @@ test('legacy closure rows without a manager must not block adjustment deletion',
   assert.match(migration, /and c\.closed_by is not null/);
   assert.match(migration, /raise exception 'monthClosed'/);
 });
+
+test('manager payroll picker includes terminated payroll-eligible employees', () => {
+  assert.ok(app.includes("const allPeople=me.is_manager?D.people.filter(p=>p.payroll_eligible):[me]"));
+  assert.ok(app.includes("employeeChoices(me.is_manager?D.people.filter(p=>p.payroll_eligible):[me])"));
+  assert.ok(app.includes("lang==='ar'?'منتهي الخدمة':'Terminated'"));
+});
