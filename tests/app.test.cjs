@@ -650,3 +650,24 @@ test('employee history defaults to the prior salary month until that month is cl
   const current = context.__payrollMonthFor(employee);
   assert.notEqual(current,previous);
 });
+
+test('manager cannot close a payslip before the employee payday', () => {
+  const migration = fs.readFileSync(path.join(__dirname, '../supabase/20270101_enforce_payday_before_manual_payslip_close.sql'), 'utf8');
+  assert.match(migration, /cairo_today date := \(now\(\) at time zone 'Africa\/Cairo'\)::date/);
+  assert.match(migration, /if cairo_today < cycle_start then\s+raise exception 'beforePayday';/);
+  assert.match(app, /const canClosePayslip=today\(\)>=payrollPaymentDate\(p\.pay_day,month\)/);
+  assert.match(app, /canClosePayslip\?btn\('month','close',p\.id,'close_month'\)/);
+});
+
+test('payslip closing is allowed on payday itself and any later Cairo date', () => {
+  const context = makeContext();
+  const paymentDate = context.__payrollPaymentDate(5, '2026-12');
+  assert.equal(paymentDate, '2027-01-05');
+  const canClose = (today, payDay, month) => today >= context.__payrollPaymentDate(payDay, month);
+  assert.equal(canClose('2027-01-04', 5, '2026-12'), false);
+  assert.equal(canClose('2027-01-05', 5, '2026-12'), true);
+  assert.equal(canClose('2027-01-06', 5, '2026-12'), true);
+  assert.equal(canClose('2027-01-01', 1, '2026-12'), true);
+  assert.equal(canClose('2027-01-09', 10, '2026-12'), false);
+  assert.equal(canClose('2027-01-10', 10, '2026-12'), true);
+});
